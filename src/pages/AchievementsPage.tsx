@@ -19,7 +19,9 @@ export const AchievementsPage: React.FC = () => {
       const unlockedAt = data.achievements[def.id] || null;
       const unlocked = Boolean(unlockedAt) || res.unlocked;
       return { def, unlocked, unlockedAt, current: res.current, target: res.target };
-    }).filter(item => category === "Todas" || item.def.category === category);
+    })
+      .filter(item => category === "Todas" || item.def.category === category)
+      .sort((a, b) => Number(b.unlocked) - Number(a.unlocked));
   }, [category, data.achievements, stats]);
 
   const unlockedTotal = ACHIEVEMENTS.filter(
@@ -84,12 +86,12 @@ export const AchievementsPage: React.FC = () => {
                   gap: 8,
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
                     <TechIcon trackId={t.id} size={20} />
                     <strong style={{ fontSize: 13.5 }}>{t.name}</strong>
                   </div>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: t.accentSecondary }}>{tp.percent}%</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: t.accentSecondary, flexShrink: 0 }}>{tp.percent}%</span>
                 </div>
                 <div className="ce-progress-track" style={{ height: 5 }}>
                   <div className="ce-progress-fill" style={{ width: `${tp.percent}%`, background: t.accentColor }} />

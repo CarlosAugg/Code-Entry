@@ -178,8 +178,13 @@ export const RoadmapDetailPage: React.FC = () => {
           <div className="ce-rm-detail-main">
             <div className="ce-rm-breadcrumb">
               <Link to="/roadmaps">Roadmaps</Link>
-              <span>›</span>
-              <span>{category?.shortLabel || "Área"}</span>
+              {category?.shortLabel &&
+                category.shortLabel.toLowerCase() !== roadmap.shortTitle.toLowerCase() && (
+                  <>
+                    <span>›</span>
+                    <span>{category.shortLabel}</span>
+                  </>
+                )}
               <span>›</span>
               <strong>{roadmap.shortTitle}</strong>
             </div>
@@ -325,7 +330,7 @@ export const RoadmapDetailPage: React.FC = () => {
                     <Sparkles size={12} /> Próximo objetivo sugerido para você
                   </span>
                   <strong>{nextSuggestedNode.title}</strong>
-                  <p>{nextSuggestedNode.summary}</p>
+                  <p><AnnotatedText text={nextSuggestedNode.summary} /></p>
                 </div>
                 <button
                   type="button"

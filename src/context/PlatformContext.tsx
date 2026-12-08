@@ -3,6 +3,7 @@ import { ACHIEVEMENTS } from "../data/achievements";
 import { CHALLENGES } from "../data/challenges";
 import { ALL_LESSONS, LESSONS_BY_TRACK } from "../data/lessons";
 import { TRACK_MAP, TRACKS } from "../data/tracks";
+import { buildTestProfileBackup } from "../data/testProfileBackup";
 import {
   DEFAULT_DARK_PALETTE,
   DEFAULT_LIGHT_PALETTE,
@@ -30,6 +31,22 @@ import type {
   UnlockedAchievementSummary,
   UserSettings,
 } from "../types/progress";
+import type {
+  MaterialReport,
+  PortablePrepPack,
+  PrepAttemptRecord,
+  PrepImportConflictStrategy,
+  PrepMistakeInput,
+  PrepMistakeRecord,
+  PrepPackImportResult,
+  PrepStudyStatus,
+  StudyMaterialRecord,
+} from "../types/preparation";
+import {
+  analyzePrepPackImport,
+  buildPrepPackImportPlan,
+  getCourseMetaWorkspaceKey,
+} from "../data/preparation";
 import { fireAchievementConfetti, fireCompletionConfetti } from "../utils/confetti";
 
 export type ToastKind = "success" | "info" | "error";
@@ -106,6 +123,41 @@ interface PlatformContextValue {
   saveWorkspace: (key: string, state: unknown) => Promise<void>;
   setRoadmapTopicStatus: (roadmapId: string, topicId: string, status: RoadmapTopicStatus) => Promise<void>;
   toggleSavedRoadmap: (roadmapId: string) => Promise<void>;
+  setPrepSubtopicStatus: (opts: {
+    subtopicId: string;
+    examId: string;
+    courseId: string;
+    blockId: string;
+    subjectId: string;
+    status: PrepStudyStatus;
+  }) => Promise<void>;
+  setPrepBlockBulkStatus: (opts: {
+    examId: string;
+    courseId: string;
+    blockId: string;
+    entries: { subtopicId: string; subjectId: string }[];
+    status: PrepStudyStatus;
+  }) => Promise<void>;
+  savePrepMaterial: (material: StudyMaterialRecord & { _versionSummary?: string }) => Promise<StudyMaterialRecord>;
+  importPrepPack: (
+    pack: PortablePrepPack,
+    strategy?: PrepImportConflictStrategy
+  ) => Promise<PrepPackImportResult>;
+  deletePrepMaterial: (materialId: string) => Promise<void>;
+  flagPrepMaterial: (
+    materialId: string,
+    report: Pick<MaterialReport, "reason" | "details">
+  ) => Promise<void>;
+  recordPrepAttempt: (attempt: Omit<PrepAttemptRecord, "id" | "createdAt">) => Promise<void>;
+  recordPrepMistakes: (entries: PrepMistakeInput[]) => Promise<PrepMistakeRecord[]>;
+  recordPrepMistakeReview: (opts: {
+    mistakeId: string;
+    chosenIndex: number;
+    isCorrect: boolean;
+  }) => Promise<PrepMistakeRecord | null>;
+  removePrepMistake: (mistakeId: string) => Promise<void>;
+  activeAccountKind: "clean" | "test";
+  switchAccount: (kind: "clean" | "test") => Promise<void>;
   resetProgress: () => Promise<void>;
   restoreFromBackup: (payload: unknown) => Promise<void>;
   pushToast: (title: string, subtitle: string, kind?: ToastKind) => void;
@@ -135,6 +187,10 @@ const DEFAULT_PAYLOAD: BootstrapPayload = {
   dailyStudyLog: {},
   roadmapProgress: {},
   savedRoadmaps: [],
+  prepSubtopicProgress: {},
+  prepMaterials: [],
+  prepAttempts: [],
+  prepMistakes: [],
 };
 
 export function toLocalDateKey(d: Date): string {
@@ -290,6 +346,13 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [tourOpen, setTourOpen] = useState(false);
   const [celebration, setCelebration] = useState<CompletionOutcome | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => readSidebarCollapsed());
+  const [activeAccountKind, setActiveAccountKind] = useState<"clean" | "test">(() => {
+    try {
+      return window.localStorage.getItem("ce.accountKind") === "test" ? "test" : "clean";
+    } catch {
+      return "clean";
+    }
+  });
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const autoPromptedRef = useRef(false);
   const isResettingRef = useRef(false);
@@ -340,6 +403,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       dailyStudyLog: payload.dailyStudyLog || {},
       roadmapProgress: payload.roadmapProgress || {},
       savedRoadmaps: Array.isArray(payload.savedRoadmaps) ? payload.savedRoadmaps : [],
+      prepSubtopicProgress: payload.prepSubtopicProgress || {},
+      prepMaterials: Array.isArray(payload.prepMaterials) ? payload.prepMaterials : [],
+      prepAttempts: Array.isArray(payload.prepAttempts) ? payload.prepAttempts : [],
+      prepMistakes: Array.isArray(payload.prepMistakes) ? payload.prepMistakes : [],
     };
   }, []);
 
@@ -740,7 +807,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         })
         .catch(() => {});
 
-      const unlockedAchievements = await syncAchievements(nextSnapshot, Boolean(opts.completed && res.newlyCompleted));
+      // Só avalia e dispara conquistas quando a aula foi realmente concluída
+      const unlockedAchievements = opts.completed
+        ? await syncAchievements(nextSnapshot, Boolean(res.newlyCompleted))
+        : [];
       const nextStats = computeStats(dataRef.current);
 
       const prevTrackPercent = prevStats.perTrack[opts.trackId].percent;
@@ -832,7 +902,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       dataRef.current = nextSnapshot;
       setData(nextSnapshot);
 
-      const unlockedAchievements = await syncAchievements(nextSnapshot, Boolean(opts.completed && res.newlyCompleted));
+      // Só avalia e dispara conquistas quando a aula foi realmente concluída
+      const unlockedAchievements = opts.completed
+        ? await syncAchievements(nextSnapshot, Boolean(res.newlyCompleted))
+        : [];
       const nextStats = computeStats(dataRef.current);
 
       const prevTrackPercent = prevStats.perTrack[opts.trackId].percent;
@@ -961,6 +1034,236 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [pushToast]
   );
 
+  const setPrepSubtopicStatus = useCallback(
+    async (opts: {
+      subtopicId: string;
+      examId: string;
+      courseId: string;
+      blockId: string;
+      subjectId: string;
+      status: PrepStudyStatus;
+    }) => {
+      if (isResettingRef.current) return;
+      const res = await localStore.setPrepSubtopicStatus(opts);
+      if (isResettingRef.current) return;
+      setData(prev => {
+        const updated = { ...prev, prepSubtopicProgress: res.prepSubtopicProgress };
+        dataRef.current = updated;
+        return updated;
+      });
+    },
+    []
+  );
+
+  const setPrepBlockBulkStatus = useCallback(
+    async (opts: {
+      examId: string;
+      courseId: string;
+      blockId: string;
+      entries: { subtopicId: string; subjectId: string }[];
+      status: PrepStudyStatus;
+    }) => {
+      if (isResettingRef.current) return;
+      const res = await localStore.setPrepBlockBulkStatus(opts);
+      if (isResettingRef.current) return;
+      setData(prev => {
+        const updated = { ...prev, prepSubtopicProgress: res.prepSubtopicProgress };
+        dataRef.current = updated;
+        return updated;
+      });
+    },
+    []
+  );
+
+  const savePrepMaterial = useCallback(
+    async (material: StudyMaterialRecord & { _versionSummary?: string }) => {
+      const res = await localStore.upsertPrepMaterial(material);
+      setData(prev => {
+        const updated = { ...prev, prepMaterials: res.prepMaterials };
+        dataRef.current = updated;
+        return updated;
+      });
+      pushToast("Material salvo", `"${res.material.title}" (v${res.material.version}) salvo localmente.`);
+      return res.material;
+    },
+    [pushToast]
+  );
+
+  const importPrepPack = useCallback(
+    async (
+      pack: PortablePrepPack,
+      strategy: PrepImportConflictStrategy = "skip"
+    ): Promise<PrepPackImportResult> => {
+      const currentMaterials = dataRef.current.prepMaterials || [];
+      const analysis = analyzePrepPackImport(pack, currentMaterials);
+      const { toUpsert, result } = buildPrepPackImportPlan(analysis, currentMaterials, strategy);
+
+      if (toUpsert.length > 0) {
+        const res = await localStore.importPrepMaterialsBatch(toUpsert);
+        setData(prev => {
+          const updated = { ...prev, prepMaterials: res.prepMaterials };
+          dataRef.current = updated;
+          return updated;
+        });
+      }
+
+      if (pack.cardSvg || pack.cardImage || pack.title) {
+        const metaKey = getCourseMetaWorkspaceKey(pack.examId, pack.courseId);
+        const existingMeta =
+          (dataRef.current.workspaces?.[metaKey] as Record<string, unknown> | undefined) || {};
+        const nextMeta: Record<string, unknown> = {
+          ...existingMeta,
+          packId: pack.packId,
+          title: pack.title,
+          description: pack.description,
+          updatedAt: new Date().toISOString(),
+        };
+        if (pack.cardSvg) {
+          nextMeta.cardSvg = pack.cardSvg;
+          delete nextMeta.cardImage;
+        } else if (pack.cardImage) {
+          nextMeta.cardImage = pack.cardImage;
+          delete nextMeta.cardSvg;
+        }
+        await localStore.saveWorkspace(metaKey, nextMeta);
+        setData(prev => {
+          const updated = {
+            ...prev,
+            workspaces: { ...prev.workspaces, [metaKey]: nextMeta },
+          };
+          dataRef.current = updated;
+          return updated;
+        });
+      }
+
+      const parts: string[] = [];
+      if (result.createdCount > 0) parts.push(`${result.createdCount} adicionado(s)`);
+      if (result.updatedCount > 0) parts.push(`${result.updatedCount} atualizado(s)`);
+      if (result.skippedCount > 0) parts.push(`${result.skippedCount} ignorado(s)`);
+
+      pushToast(
+        toUpsert.length > 0 ? "Pacote importado localmente" : "Nenhum item novo importado",
+        `${pack.title}: ${parts.join(" · ") || "sem alterações"}.`,
+        toUpsert.length > 0 ? "success" : "info"
+      );
+
+      return result;
+    },
+    [pushToast]
+  );
+
+  const deletePrepMaterial = useCallback(
+    async (materialId: string) => {
+      const res = await localStore.deletePrepMaterial(materialId);
+      setData(prev => {
+        const updated = { ...prev, prepMaterials: res.prepMaterials };
+        dataRef.current = updated;
+        return updated;
+      });
+      pushToast("Material removido", "O material foi excluído da sua biblioteca local.", "info");
+    },
+    [pushToast]
+  );
+
+  const flagPrepMaterial = useCallback(
+    async (materialId: string, report: Pick<MaterialReport, "reason" | "details">) => {
+      const res = await localStore.flagPrepMaterial(materialId, report);
+      setData(prev => {
+        const updated = { ...prev, prepMaterials: res.prepMaterials };
+        dataRef.current = updated;
+        return updated;
+      });
+      pushToast(
+        "Revisão registrada",
+        "A sinalização de moderação foi anexada ao registro local do material.",
+        "info"
+      );
+    },
+    [pushToast]
+  );
+
+  const recordPrepAttempt = useCallback(
+    async (attempt: Omit<PrepAttemptRecord, "id" | "createdAt">) => {
+      if (isResettingRef.current) return;
+      const res = await localStore.recordPrepAttempt(attempt);
+      let historyItem: ActivityHistoryEntry | null = null;
+      try {
+        const answered = attempt.answeredItems ?? attempt.totalItems;
+        const histRes = await localStore.addHistoryEvent({
+          eventType: `prep_${attempt.kind}`,
+          trackId: "networks",
+          itemId: attempt.materialId || attempt.blockId || attempt.courseId,
+          title: `Preparação: ${attempt.title}`,
+          status: attempt.scorePercent >= 70 ? "success" : "info",
+          detail: `${attempt.correctItems}/${answered} acertos (${attempt.scorePercent}%)`,
+          xpDelta: 0,
+          durationMs: attempt.durationSec * 1000,
+        });
+        historyItem = histRes.item;
+      } catch {
+        // Ignora erro secundário de histórico
+      }
+      setData(prev => {
+        const updated: BootstrapPayload = {
+          ...prev,
+          prepAttempts: res.prepAttempts,
+          history: historyItem ? [historyItem, ...prev.history].slice(0, 250) : prev.history,
+        };
+        dataRef.current = updated;
+        return updated;
+      });
+    },
+    []
+  );
+
+  const recordPrepMistakes = useCallback(async (entries: PrepMistakeInput[]) => {
+    if (isResettingRef.current || entries.length === 0) {
+      return dataRef.current.prepMistakes || [];
+    }
+    const res = await localStore.recordPrepMistakesBatch(entries);
+    if (isResettingRef.current) return res.prepMistakes;
+    setData(prev => {
+      const updated = { ...prev, prepMistakes: res.prepMistakes };
+      dataRef.current = updated;
+      return updated;
+    });
+    return res.prepMistakes;
+  }, []);
+
+  const recordPrepMistakeReview = useCallback(
+    async (opts: { mistakeId: string; chosenIndex: number; isCorrect: boolean }) => {
+      if (isResettingRef.current) return null;
+      const res = await localStore.recordPrepMistakeReviewResult(opts);
+      if (isResettingRef.current) return res.mistake;
+      setData(prev => {
+        const updated = { ...prev, prepMistakes: res.prepMistakes };
+        dataRef.current = updated;
+        return updated;
+      });
+      return res.mistake;
+    },
+    []
+  );
+
+  const removePrepMistake = useCallback(
+    async (mistakeId: string) => {
+      if (isResettingRef.current) return;
+      const res = await localStore.removePrepMistake(mistakeId);
+      if (isResettingRef.current) return;
+      setData(prev => {
+        const updated = { ...prev, prepMistakes: res.prepMistakes };
+        dataRef.current = updated;
+        return updated;
+      });
+      pushToast(
+        "Removida da revisão",
+        "A questão saiu da sua fila de revisão e continua preservada no banco original.",
+        "info"
+      );
+    },
+    [pushToast]
+  );
+
   const downloadRawRecoveryCopy = useCallback(async (): Promise<boolean> => {
     const snapshot = await localStore.getRawRecoverySnapshot();
     if (!snapshot) return false;
@@ -1039,6 +1342,48 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [normalizeLoadedPayload, pushToast]
   );
 
+  const switchAccount = useCallback(
+    async (kind: "clean" | "test") => {
+      isResettingRef.current = true;
+      try {
+        const next =
+          kind === "test"
+            ? await localStore.restoreBackup(buildTestProfileBackup())
+            : await localStore.resetAllLocalData();
+        const normalized = normalizeLoadedPayload(next);
+        dataRef.current = normalized;
+        setData(normalized);
+        setError(null);
+        setStorageError(null);
+        setLoading(false);
+        setCelebration(null);
+        setJustReset(false);
+        autoPromptedRef.current = true;
+        setPersonalizationOpen(false);
+        setTourOpen(false);
+        setActiveAccountKind(kind);
+        try {
+          window.localStorage.setItem("ce.accountKind", kind);
+        } catch {
+          // Ignora erro de localStorage restrito
+        }
+        setResetEpoch(epoch => epoch + 1);
+        pushToast(
+          kind === "test" ? "Perfil de teste ativado" : "Perfil zerado ativado",
+          kind === "test"
+            ? "Conta Marina (Teste) carregada com progresso, simulados, cobertura e caderno de erros."
+            : "Conta inicial zerada restaurada neste dispositivo.",
+          "info"
+        );
+      } finally {
+        window.setTimeout(() => {
+          isResettingRef.current = false;
+        }, 0);
+      }
+    },
+    [normalizeLoadedPayload, pushToast]
+  );
+
   return (
     <PlatformContext.Provider
       value={{
@@ -1084,6 +1429,18 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         saveWorkspace,
         setRoadmapTopicStatus,
         toggleSavedRoadmap,
+        setPrepSubtopicStatus,
+        setPrepBlockBulkStatus,
+        savePrepMaterial,
+        importPrepPack,
+        deletePrepMaterial,
+        flagPrepMaterial,
+        recordPrepAttempt,
+        recordPrepMistakes,
+        recordPrepMistakeReview,
+        removePrepMistake,
+        activeAccountKind,
+        switchAccount,
         resetProgress,
         restoreFromBackup,
         pushToast,

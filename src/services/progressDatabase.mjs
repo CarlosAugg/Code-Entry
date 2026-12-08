@@ -1,10 +1,17 @@
-export const CURRENT_SCHEMA_VERSION = 6;
+export const CURRENT_SCHEMA_VERSION = 8;
 
 const VALID_ROADMAP_STATUSES = new Set([
   "not_started",
   "in_progress",
   "completed",
   "skipped",
+]);
+
+const VALID_PREP_STATUSES = new Set([
+  "not_started",
+  "in_progress",
+  "studied",
+  "review",
 ]);
 
 const VALID_PALETTES = new Set([
@@ -37,6 +44,7 @@ export class CodeEntryDatabase {
     if (!db) throw new Error("Uma conexão SQLite local é obrigatória.");
     this.db = db;
     this.warnings = [];
+    this.transactionDepth = 0;
     this.schemaInfo = {
       schemaVersion: CURRENT_SCHEMA_VERSION,
       previousVersion: null,
@@ -66,18 +74,39 @@ export class CodeEntryDatabase {
   }
 
   runInTransaction(fn) {
-    this.db.exec("BEGIN IMMEDIATE");
+    const depth = this.transactionDepth || 0;
+    const isTopLevel = depth === 0;
+    const savepointName = `ce_tx_sp_${depth}`;
+    this.transactionDepth = depth + 1;
+
+    if (isTopLevel) {
+      this.db.exec("BEGIN IMMEDIATE");
+    } else {
+      this.db.exec(`SAVEPOINT ${savepointName}`);
+    }
+
     try {
       const result = fn();
-      this.db.exec("COMMIT");
+      if (isTopLevel) {
+        this.db.exec("COMMIT");
+      } else {
+        this.db.exec(`RELEASE SAVEPOINT ${savepointName}`);
+      }
       return result;
     } catch (error) {
       try {
-        this.db.exec("ROLLBACK");
+        if (isTopLevel) {
+          this.db.exec("ROLLBACK");
+        } else {
+          this.db.exec(`ROLLBACK TO SAVEPOINT ${savepointName}`);
+          this.db.exec(`RELEASE SAVEPOINT ${savepointName}`);
+        }
       } catch {
         // Ignora erro de rollback se a transação já foi revertida
       }
       throw error;
+    } finally {
+      this.transactionDepth = depth;
     }
   }
 
@@ -210,6 +239,68 @@ export class CodeEntryDatabase {
           CREATE TABLE IF NOT EXISTS saved_roadmaps (
             roadmap_id TEXT PRIMARY KEY,
             saved_at TEXT NOT NULL
+          );
+
+          CREATE TABLE IF NOT EXISTS prep_subtopic_progress (
+            subtopic_id TEXT PRIMARY KEY,
+            exam_id TEXT NOT NULL,
+            course_id TEXT NOT NULL,
+            block_id TEXT NOT NULL,
+            subject_id TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'not_started',
+            updated_at TEXT NOT NULL
+          );
+
+          CREATE TABLE IF NOT EXISTS prep_materials (
+            material_id TEXT PRIMARY KEY,
+            exam_id TEXT NOT NULL,
+            course_id TEXT NOT NULL,
+            block_id TEXT,
+            kind TEXT NOT NULL,
+            visibility TEXT NOT NULL DEFAULT 'private',
+            origin TEXT NOT NULL DEFAULT 'user-authorial',
+            license TEXT NOT NULL DEFAULT 'CC-BY-4.0',
+            version INTEGER NOT NULL DEFAULT 1,
+            moderation_status TEXT NOT NULL DEFAULT 'clean',
+            data_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          );
+
+          CREATE TABLE IF NOT EXISTS prep_attempts (
+            attempt_id TEXT PRIMARY KEY,
+            exam_id TEXT NOT NULL,
+            course_id TEXT NOT NULL,
+            block_id TEXT,
+            material_id TEXT,
+            kind TEXT NOT NULL,
+            title TEXT NOT NULL,
+            total_items INTEGER NOT NULL DEFAULT 0,
+            correct_items INTEGER NOT NULL DEFAULT 0,
+            score_percent INTEGER NOT NULL DEFAULT 0,
+            duration_sec INTEGER NOT NULL DEFAULT 0,
+            breakdown_json TEXT,
+            created_at TEXT NOT NULL
+          );
+
+          CREATE TABLE IF NOT EXISTS prep_mistake_review (
+            mistake_id TEXT PRIMARY KEY,
+            exam_id TEXT NOT NULL,
+            course_id TEXT NOT NULL,
+            material_id TEXT NOT NULL,
+            question_id TEXT NOT NULL,
+            block_id TEXT,
+            subject_id TEXT,
+            subtopic_id TEXT,
+            wrong_count INTEGER NOT NULL DEFAULT 1,
+            review_attempts_count INTEGER NOT NULL DEFAULT 0,
+            review_correct_count INTEGER NOT NULL DEFAULT 0,
+            last_outcome TEXT NOT NULL DEFAULT 'wrong',
+            data_json TEXT NOT NULL,
+            first_wrong_at TEXT NOT NULL,
+            last_wrong_at TEXT NOT NULL,
+            last_reviewed_at TEXT,
+            updated_at TEXT NOT NULL
           );
         `);
 
@@ -728,6 +819,755 @@ export class CodeEntryDatabase {
     };
   }
 
+  setPrepSubtopicStatus({ subtopicId, examId, courseId, blockId, subjectId, status }) {
+    if (typeof subtopicId !== "string" || !subtopicId.trim()) {
+      throw new Error("Identificador inválido para o subtópico de preparação.");
+    }
+    const cleanId = subtopicId.trim();
+    const normalizedStatus = VALID_PREP_STATUSES.has(status) ? status : "not_started";
+    const now = new Date().toISOString();
+
+    if (normalizedStatus === "not_started") {
+      this.db.prepare("DELETE FROM prep_subtopic_progress WHERE subtopic_id = ?").run(cleanId);
+    } else {
+      this.db
+        .prepare(
+          `INSERT INTO prep_subtopic_progress (subtopic_id, exam_id, course_id, block_id, subject_id, status, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(subtopic_id) DO UPDATE SET
+             exam_id = excluded.exam_id,
+             course_id = excluded.course_id,
+             block_id = excluded.block_id,
+             subject_id = excluded.subject_id,
+             status = excluded.status,
+             updated_at = excluded.updated_at`
+        )
+        .run(
+          cleanId,
+          String(examId || "saep"),
+          String(courseId || "redes"),
+          String(blockId || ""),
+          String(subjectId || ""),
+          normalizedStatus,
+          now
+        );
+    }
+
+    return {
+      subtopicId: cleanId,
+      status: normalizedStatus,
+      updatedAt: now,
+      prepSubtopicProgress: this.getPrepSubtopicProgressMap(),
+    };
+  }
+
+  setPrepBlockBulkStatus({ examId, courseId, blockId, entries = [], status }) {
+    if (!Array.isArray(entries)) return { prepSubtopicProgress: this.getPrepSubtopicProgressMap() };
+    const normalizedStatus = VALID_PREP_STATUSES.has(status) ? status : "not_started";
+    const now = new Date().toISOString();
+
+    this.runInTransaction(() => {
+      if (normalizedStatus === "not_started") {
+        const delStmt = this.db.prepare("DELETE FROM prep_subtopic_progress WHERE subtopic_id = ?");
+        for (const entry of entries) {
+          if (entry && typeof entry.subtopicId === "string" && entry.subtopicId.trim()) {
+            delStmt.run(entry.subtopicId.trim());
+          }
+        }
+      } else {
+        const upsertStmt = this.db.prepare(
+          `INSERT INTO prep_subtopic_progress (subtopic_id, exam_id, course_id, block_id, subject_id, status, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(subtopic_id) DO UPDATE SET
+             status = excluded.status,
+             updated_at = excluded.updated_at`
+        );
+        for (const entry of entries) {
+          if (entry && typeof entry.subtopicId === "string" && entry.subtopicId.trim()) {
+            upsertStmt.run(
+              entry.subtopicId.trim(),
+              String(examId || "saep"),
+              String(courseId || "redes"),
+              String(blockId || ""),
+              String(entry.subjectId || ""),
+              normalizedStatus,
+              now
+            );
+          }
+        }
+      }
+    });
+
+    return {
+      prepSubtopicProgress: this.getPrepSubtopicProgressMap(),
+    };
+  }
+
+  upsertPrepMaterial(material) {
+    if (!material || typeof material !== "object" || typeof material.id !== "string" || !material.id.trim()) {
+      throw new Error("Material de estudo inválido.");
+    }
+    const cleanId = material.id.trim();
+    const now = new Date().toISOString();
+    const existing = this.db
+      .prepare("SELECT version, data_json, created_at FROM prep_materials WHERE material_id = ?")
+      .get(cleanId);
+
+    let nextVersion = Math.max(1, Math.round(Number(material.version) || 1));
+    let versionHistory = Array.isArray(material.versionHistory) ? [...material.versionHistory] : [];
+    let createdAt = typeof material.createdAt === "string" && material.createdAt ? material.createdAt : now;
+
+    if (existing) {
+      createdAt = typeof existing.created_at === "string" && existing.created_at ? existing.created_at : createdAt;
+      const prevVersion = Math.max(1, Number(existing.version) || 1);
+      if (nextVersion <= prevVersion) {
+        nextVersion = prevVersion + 1;
+      }
+      if (!versionHistory.some(v => v && v.version === nextVersion)) {
+        versionHistory.unshift({
+          version: nextVersion,
+          updatedAt: now,
+          summary: material._versionSummary || "Atualização local do material",
+          authorName: material.author?.name || "Estudante",
+        });
+      }
+    } else if (versionHistory.length === 0) {
+      versionHistory = [
+        {
+          version: nextVersion,
+          updatedAt: now,
+          summary: material._versionSummary || "Criação inicial",
+          authorName: material.author?.name || "Estudante",
+        },
+      ];
+    }
+
+    const { _versionSummary, ...cleanMaterial } = material;
+    const stored = {
+      ...cleanMaterial,
+      id: cleanId,
+      version: nextVersion,
+      versionHistory: versionHistory.slice(0, 20),
+      moderationStatus: cleanMaterial.moderationStatus || "clean",
+      reports: Array.isArray(cleanMaterial.reports) ? cleanMaterial.reports : [],
+      createdAt,
+      updatedAt: now,
+    };
+
+    this.db
+      .prepare(
+        `INSERT INTO prep_materials (
+           material_id, exam_id, course_id, block_id, kind, visibility, origin, license,
+           version, moderation_status, data_json, created_at, updated_at
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(material_id) DO UPDATE SET
+           exam_id = excluded.exam_id,
+           course_id = excluded.course_id,
+           block_id = excluded.block_id,
+           kind = excluded.kind,
+           visibility = excluded.visibility,
+           origin = excluded.origin,
+           license = excluded.license,
+           version = excluded.version,
+           moderation_status = excluded.moderation_status,
+           data_json = excluded.data_json,
+           updated_at = excluded.updated_at`
+      )
+      .run(
+        cleanId,
+        String(stored.examId || "saep"),
+        String(stored.courseId || "redes"),
+        stored.blockId ? String(stored.blockId) : null,
+        String(stored.kind || "summary"),
+        String(stored.visibility || "private"),
+        String(stored.origin || "user-authorial"),
+        String(stored.license || "CC-BY-4.0"),
+        nextVersion,
+        String(stored.moderationStatus),
+        JSON.stringify(stored),
+        createdAt,
+        now
+      );
+
+    return {
+      material: stored,
+      prepMaterials: this.getPrepMaterialsList(),
+    };
+  }
+
+  importPrepMaterialsBatch(materials) {
+    if (!Array.isArray(materials) || materials.length === 0) {
+      throw new Error("Nenhum material válido para importar no lote.");
+    }
+    const imported = [];
+    this.runInTransaction(() => {
+      for (const material of materials) {
+        if (!material || typeof material !== "object" || typeof material.id !== "string" || !material.id.trim()) {
+          throw new Error("Material inválido encontrado no lote de importação.");
+        }
+        const cleanId = material.id.trim();
+        const now = new Date().toISOString();
+        const existing = this.db
+          .prepare("SELECT version, data_json, created_at FROM prep_materials WHERE material_id = ?")
+          .get(cleanId);
+
+        let nextVersion = Math.max(1, Math.round(Number(material.version) || 1));
+        let versionHistory = Array.isArray(material.versionHistory) ? [...material.versionHistory] : [];
+        let createdAt =
+          typeof material.createdAt === "string" && material.createdAt ? material.createdAt : now;
+
+        if (existing) {
+          createdAt =
+            typeof existing.created_at === "string" && existing.created_at
+              ? existing.created_at
+              : createdAt;
+          const prevVersion = Math.max(1, Number(existing.version) || 1);
+          if (nextVersion <= prevVersion) {
+            nextVersion = prevVersion + 1;
+          }
+          if (!versionHistory.some(v => v && v.version === nextVersion)) {
+            versionHistory.unshift({
+              version: nextVersion,
+              updatedAt: now,
+              summary: material._versionSummary || "Atualização por importação de arquivo",
+              authorName: material.author?.name || "Estudante",
+            });
+          }
+        } else if (versionHistory.length === 0) {
+          versionHistory = [
+            {
+              version: nextVersion,
+              updatedAt: now,
+              summary: material._versionSummary || "Importação inicial via arquivo",
+              authorName: material.author?.name || "Estudante",
+            },
+          ];
+        }
+
+        const { _versionSummary, ...cleanMaterial } = material;
+        const stored = {
+          ...cleanMaterial,
+          id: cleanId,
+          version: nextVersion,
+          versionHistory: versionHistory.slice(0, 20),
+          moderationStatus: "clean",
+          reports: [],
+          verifiedByCurator: false,
+          visibility: "private",
+          createdAt,
+          updatedAt: now,
+        };
+
+        this.db
+          .prepare(
+            `INSERT INTO prep_materials (
+               material_id, exam_id, course_id, block_id, kind, visibility, origin, license,
+               version, moderation_status, data_json, created_at, updated_at
+             )
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(material_id) DO UPDATE SET
+               exam_id = excluded.exam_id,
+               course_id = excluded.course_id,
+               block_id = excluded.block_id,
+               kind = excluded.kind,
+               visibility = excluded.visibility,
+               origin = excluded.origin,
+               license = excluded.license,
+               version = excluded.version,
+               moderation_status = excluded.moderation_status,
+               data_json = excluded.data_json,
+               updated_at = excluded.updated_at`
+          )
+          .run(
+            cleanId,
+            String(stored.examId || "saep"),
+            String(stored.courseId || "redes"),
+            stored.blockId ? String(stored.blockId) : null,
+            String(stored.kind || "summary"),
+            String(stored.visibility || "private"),
+            String(stored.origin || "community-shared"),
+            String(stored.license || "CC-BY-4.0"),
+            nextVersion,
+            String(stored.moderationStatus),
+            JSON.stringify(stored),
+            createdAt,
+            now
+          );
+
+        imported.push(stored);
+      }
+    });
+
+    return {
+      imported,
+      prepMaterials: this.getPrepMaterialsList(),
+    };
+  }
+
+  deletePrepMaterial(materialId) {
+    if (typeof materialId !== "string" || !materialId.trim()) {
+      return { deleted: false, prepMaterials: this.getPrepMaterialsList() };
+    }
+    this.db.prepare("DELETE FROM prep_materials WHERE material_id = ?").run(materialId.trim());
+    return {
+      deleted: true,
+      prepMaterials: this.getPrepMaterialsList(),
+    };
+  }
+
+  flagPrepMaterial(materialId, report) {
+    if (typeof materialId !== "string" || !materialId.trim()) {
+      throw new Error("Material não encontrado para denúncia.");
+    }
+    const row = this.db
+      .prepare("SELECT data_json FROM prep_materials WHERE material_id = ?")
+      .get(materialId.trim());
+    if (!row) throw new Error("Material não encontrado.");
+
+    const parsed = safeJsonParseStatus(row.data_json, null);
+    if (!parsed.ok || !parsed.value || typeof parsed.value !== "object") {
+      throw new Error("Dados do material ilegíveis.");
+    }
+
+    const now = new Date().toISOString();
+    const current = parsed.value;
+    const reports = Array.isArray(current.reports) ? [...current.reports] : [];
+    reports.unshift({
+      id: `rep-${Date.now().toString(36)}`,
+      reason: report?.reason || "incorrect-content",
+      details: String(report?.details || "").trim().slice(0, 400),
+      createdAt: now,
+    });
+
+    const updated = {
+      ...current,
+      moderationStatus: "reported",
+      reports: reports.slice(0, 20),
+      updatedAt: now,
+    };
+
+    this.db
+      .prepare(
+        `UPDATE prep_materials
+         SET moderation_status = 'reported', data_json = ?, updated_at = ?
+         WHERE material_id = ?`
+      )
+      .run(JSON.stringify(updated), now, materialId.trim());
+
+    return {
+      material: updated,
+      prepMaterials: this.getPrepMaterialsList(),
+    };
+  }
+
+  recordPrepAttempt(attempt) {
+    if (!attempt || typeof attempt !== "object") {
+      throw new Error("Registro de tentativa inválido.");
+    }
+    const now = new Date().toISOString();
+    const id =
+      typeof attempt.id === "string" && attempt.id.trim()
+        ? attempt.id.trim()
+        : `pa-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const totalItems = Math.max(0, Math.round(Number(attempt.totalItems) || 0));
+    const answeredItems =
+      typeof attempt.answeredItems === "number" && Number.isFinite(attempt.answeredItems)
+        ? Math.max(0, Math.min(totalItems, Math.round(attempt.answeredItems)))
+        : totalItems;
+    const blankItems =
+      typeof attempt.blankItems === "number" && Number.isFinite(attempt.blankItems)
+        ? Math.max(0, Math.round(attempt.blankItems))
+        : Math.max(0, totalItems - answeredItems);
+    const correctItems = Math.max(
+      0,
+      Math.min(answeredItems > 0 ? answeredItems : totalItems, Math.round(Number(attempt.correctItems) || 0))
+    );
+    const denom = answeredItems > 0 ? answeredItems : totalItems;
+    const scorePercent =
+      denom > 0
+        ? Math.round((correctItems / denom) * 100)
+        : Math.max(0, Math.min(100, Math.round(Number(attempt.scorePercent) || 0)));
+    const durationSec = Math.max(0, Math.round(Number(attempt.durationSec) || 0));
+    const validKind =
+      attempt.kind === "flashcard" ||
+      attempt.kind === "simulado" ||
+      attempt.kind === "review"
+        ? attempt.kind
+        : "question";
+
+    const hasMetaWrapper =
+      typeof attempt.answeredItems === "number" ||
+      typeof attempt.blankItems === "number" ||
+      typeof attempt.unclassifiedTotal === "number" ||
+      typeof attempt.unclassifiedCorrect === "number";
+
+    const storedBreakdown = hasMetaWrapper
+      ? JSON.stringify({
+          _v: 2,
+          blocks: attempt.breakdownByBlock || undefined,
+          answeredItems,
+          blankItems,
+          unclassifiedTotal:
+            typeof attempt.unclassifiedTotal === "number" ? Math.max(0, Math.round(attempt.unclassifiedTotal)) : undefined,
+          unclassifiedCorrect:
+            typeof attempt.unclassifiedCorrect === "number" ? Math.max(0, Math.round(attempt.unclassifiedCorrect)) : undefined,
+        })
+      : attempt.breakdownByBlock
+      ? JSON.stringify(attempt.breakdownByBlock)
+      : null;
+
+    this.db
+      .prepare(
+        `INSERT INTO prep_attempts (
+           attempt_id, exam_id, course_id, block_id, material_id, kind, title,
+           total_items, correct_items, score_percent, duration_sec, breakdown_json, created_at
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        id,
+        String(attempt.examId || "saep"),
+        String(attempt.courseId || "redes"),
+        attempt.blockId ? String(attempt.blockId) : null,
+        attempt.materialId ? String(attempt.materialId) : null,
+        validKind,
+        String(attempt.title || "Sessão de estudo"),
+        totalItems,
+        correctItems,
+        scorePercent,
+        durationSec,
+        storedBreakdown,
+        now
+      );
+
+    return {
+      prepAttempts: this.getPrepAttemptsList(),
+    };
+  }
+
+  recordPrepMistakesBatch(entries) {
+    if (!Array.isArray(entries) || entries.length === 0) {
+      return { prepMistakes: this.getPrepMistakesList() };
+    }
+    const now = new Date().toISOString();
+
+    this.runInTransaction(() => {
+      const selStmt = this.db.prepare(
+        "SELECT wrong_count, review_attempts_count, review_correct_count, first_wrong_at, last_reviewed_at FROM prep_mistake_review WHERE mistake_id = ?"
+      );
+      const upsertStmt = this.db.prepare(
+        `INSERT INTO prep_mistake_review (
+           mistake_id, exam_id, course_id, material_id, question_id, block_id, subject_id, subtopic_id,
+           wrong_count, review_attempts_count, review_correct_count, last_outcome,
+           data_json, first_wrong_at, last_wrong_at, last_reviewed_at, updated_at
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'wrong', ?, ?, ?, ?, ?)
+         ON CONFLICT(mistake_id) DO UPDATE SET
+           block_id = excluded.block_id,
+           subject_id = excluded.subject_id,
+           subtopic_id = excluded.subtopic_id,
+           wrong_count = excluded.wrong_count,
+           last_outcome = 'wrong',
+           data_json = excluded.data_json,
+           last_wrong_at = excluded.last_wrong_at,
+           updated_at = excluded.updated_at`
+      );
+
+      for (const entry of entries) {
+        if (!entry || typeof entry !== "object") continue;
+        const examId = String(entry.examId || "saep").trim() || "saep";
+        const courseId = String(entry.courseId || "redes").trim() || "redes";
+        const materialId = String(entry.materialId || "").trim();
+        const questionId = String(entry.questionId || "").trim();
+        const options = Array.isArray(entry.options)
+          ? entry.options.filter(o => typeof o === "string" && o.trim())
+          : [];
+        const correctIndex = Number(entry.correctIndex);
+        const lastChosenIndex = Number(entry.lastChosenIndex);
+
+        // Nunca grava questão deixada em branco ou sem alternativa errada válida
+        if (
+          !materialId ||
+          !questionId ||
+          options.length < 2 ||
+          !Number.isInteger(correctIndex) ||
+          correctIndex < 0 ||
+          correctIndex >= options.length ||
+          !Number.isInteger(lastChosenIndex) ||
+          lastChosenIndex < 0 ||
+          lastChosenIndex >= options.length ||
+          lastChosenIndex === correctIndex
+        ) {
+          continue;
+        }
+
+        const mistakeId =
+          typeof entry.id === "string" && entry.id.trim()
+            ? entry.id.trim()
+            : `${examId}:${courseId}:${materialId}:${questionId}`;
+
+        const existing = selStmt.get(mistakeId);
+        const wrongCount = existing
+          ? Math.max(1, Number(existing.wrong_count) || 1) +
+            (typeof entry.wrongCount === "number" ? 0 : 1)
+          : Math.max(1, Number(entry.wrongCount) || 1);
+        const reviewAttemptsCount = existing
+          ? Math.max(0, Number(existing.review_attempts_count) || 0)
+          : Math.max(0, Number(entry.reviewAttemptsCount) || 0);
+        const reviewCorrectCount = existing
+          ? Math.max(0, Number(existing.review_correct_count) || 0)
+          : Math.max(0, Number(entry.reviewCorrectCount) || 0);
+        const firstWrongAt =
+          existing?.first_wrong_at ||
+          (typeof entry.firstWrongAt === "string" && entry.firstWrongAt ? entry.firstWrongAt : now);
+        const lastWrongAt =
+          typeof entry.lastWrongAt === "string" && entry.lastWrongAt ? entry.lastWrongAt : now;
+        const lastReviewedAt = existing?.last_reviewed_at || entry.lastReviewedAt || null;
+
+        const record = {
+          id: mistakeId,
+          examId,
+          courseId,
+          materialId,
+          materialTitle: String(entry.materialTitle || "Banco de questões"),
+          materialOrigin: String(entry.materialOrigin || "user-authorial"),
+          materialAuthorName: String(entry.materialAuthorName || "Estudante"),
+          questionId,
+          stem: String(entry.stem || "").trim(),
+          options,
+          correctIndex,
+          lastChosenIndex,
+          explanation: String(entry.explanation || "").trim(),
+          difficulty: String(entry.difficulty || "Intermediário"),
+          blockId: entry.blockId ? String(entry.blockId) : undefined,
+          subjectId: entry.subjectId ? String(entry.subjectId) : undefined,
+          subtopicId: entry.subtopicId ? String(entry.subtopicId) : undefined,
+          topicLabel: String(entry.topicLabel || "Assunto geral"),
+          sourceNote: entry.sourceNote ? String(entry.sourceNote) : undefined,
+          wrongCount,
+          reviewAttemptsCount,
+          reviewCorrectCount,
+          lastOutcome: entry.lastOutcome === "correct" ? "correct" : "wrong",
+          firstWrongAt,
+          lastWrongAt,
+          lastReviewedAt: lastReviewedAt || undefined,
+          updatedAt: now,
+        };
+
+        upsertStmt.run(
+          mistakeId,
+          examId,
+          courseId,
+          materialId,
+          questionId,
+          record.blockId || null,
+          record.subjectId || null,
+          record.subtopicId || null,
+          wrongCount,
+          reviewAttemptsCount,
+          reviewCorrectCount,
+          JSON.stringify(record),
+          firstWrongAt,
+          lastWrongAt,
+          lastReviewedAt,
+          now
+        );
+      }
+    });
+
+    return {
+      prepMistakes: this.getPrepMistakesList(),
+    };
+  }
+
+  recordPrepMistakeReviewResult({ mistakeId, chosenIndex, isCorrect }) {
+    if (typeof mistakeId !== "string" || !mistakeId.trim()) {
+      return { mistake: null, prepMistakes: this.getPrepMistakesList() };
+    }
+    const cleanId = mistakeId.trim();
+    const row = this.db
+      .prepare("SELECT * FROM prep_mistake_review WHERE mistake_id = ?")
+      .get(cleanId);
+    if (!row) {
+      return { mistake: null, prepMistakes: this.getPrepMistakesList() };
+    }
+    const parsed = safeJsonParseStatus(row.data_json, null);
+    if (!parsed.ok || !parsed.value || typeof parsed.value !== "object") {
+      return { mistake: null, prepMistakes: this.getPrepMistakesList() };
+    }
+
+    const now = new Date().toISOString();
+    const current = parsed.value;
+    const prevWrong = Math.max(1, Number(row.wrong_count) || 1);
+    const prevAttempts = Math.max(0, Number(row.review_attempts_count) || 0);
+    const prevCorrect = Math.max(0, Number(row.review_correct_count) || 0);
+
+    const nextWrong = isCorrect ? prevWrong : prevWrong + 1;
+    const nextAttempts = prevAttempts + 1;
+    const nextCorrect = isCorrect ? prevCorrect + 1 : prevCorrect;
+    const nextLastWrong = isCorrect ? current.lastWrongAt || row.last_wrong_at : now;
+    const nextOutcome = isCorrect ? "correct" : "wrong";
+
+    const updated = {
+      ...current,
+      lastChosenIndex:
+        Number.isInteger(Number(chosenIndex)) && Number(chosenIndex) >= 0
+          ? Number(chosenIndex)
+          : current.lastChosenIndex,
+      wrongCount: nextWrong,
+      reviewAttemptsCount: nextAttempts,
+      reviewCorrectCount: nextCorrect,
+      lastOutcome: nextOutcome,
+      lastWrongAt: nextLastWrong,
+      lastReviewedAt: now,
+      updatedAt: now,
+    };
+
+    // Acertar na revisão NÃO remove automaticamente da lista
+    this.db
+      .prepare(
+        `UPDATE prep_mistake_review
+         SET wrong_count = ?, review_attempts_count = ?, review_correct_count = ?,
+             last_outcome = ?, data_json = ?, last_wrong_at = ?, last_reviewed_at = ?, updated_at = ?
+         WHERE mistake_id = ?`
+      )
+      .run(
+        nextWrong,
+        nextAttempts,
+        nextCorrect,
+        nextOutcome,
+        JSON.stringify(updated),
+        nextLastWrong,
+        now,
+        now,
+        cleanId
+      );
+
+    return {
+      mistake: updated,
+      prepMistakes: this.getPrepMistakesList(),
+    };
+  }
+
+  removePrepMistake(mistakeId) {
+    if (typeof mistakeId !== "string" || !mistakeId.trim()) {
+      return { removed: false, prepMistakes: this.getPrepMistakesList() };
+    }
+    this.db.prepare("DELETE FROM prep_mistake_review WHERE mistake_id = ?").run(mistakeId.trim());
+    return {
+      removed: true,
+      prepMistakes: this.getPrepMistakesList(),
+    };
+  }
+
+  getPrepMistakesList() {
+    if (!this.tableExists("prep_mistake_review")) return [];
+    const rows = this.db
+      .prepare("SELECT data_json FROM prep_mistake_review ORDER BY last_wrong_at DESC")
+      .all();
+    const list = [];
+    for (const r of rows) {
+      const parsed = safeJsonParseStatus(r.data_json, null);
+      if (parsed.ok && parsed.value && typeof parsed.value === "object") {
+        list.push(parsed.value);
+      } else {
+        this.addWarning("Um registro corrompido da revisão de erros foi ignorado com segurança.");
+      }
+    }
+    return list;
+  }
+
+  getPrepSubtopicProgressMap() {
+    if (!this.tableExists("prep_subtopic_progress")) return {};
+    const rows = this.db.prepare("SELECT * FROM prep_subtopic_progress").all();
+    const map = {};
+    for (const r of rows) {
+      if (typeof r.subtopic_id !== "string" || !r.subtopic_id.trim()) continue;
+      const status = VALID_PREP_STATUSES.has(r.status) ? r.status : "not_started";
+      if (status === "not_started") continue;
+      map[r.subtopic_id] = {
+        subtopicId: r.subtopic_id,
+        examId: typeof r.exam_id === "string" ? r.exam_id : "saep",
+        courseId: typeof r.course_id === "string" ? r.course_id : "redes",
+        blockId: typeof r.block_id === "string" ? r.block_id : "",
+        subjectId: typeof r.subject_id === "string" ? r.subject_id : "",
+        status,
+        updatedAt: typeof r.updated_at === "string" && r.updated_at ? r.updated_at : new Date().toISOString(),
+      };
+    }
+    return map;
+  }
+
+  getPrepMaterialsList() {
+    if (!this.tableExists("prep_materials")) return [];
+    const rows = this.db
+      .prepare("SELECT data_json FROM prep_materials ORDER BY updated_at DESC")
+      .all();
+    const list = [];
+    for (const r of rows) {
+      const parsed = safeJsonParseStatus(r.data_json, null);
+      if (parsed.ok && parsed.value && typeof parsed.value === "object") {
+        list.push(parsed.value);
+      } else {
+        this.addWarning("Um material de preparação corrompido foi ignorado com segurança.");
+      }
+    }
+    return list;
+  }
+
+  getPrepAttemptsList(limit = 200) {
+    if (!this.tableExists("prep_attempts")) return [];
+    const rows = this.db
+      .prepare("SELECT * FROM prep_attempts ORDER BY created_at DESC LIMIT ?")
+      .all(Math.max(1, Math.min(500, Number(limit) || 200)));
+    return rows.map(r => {
+      const breakdownParsed = r.breakdown_json
+        ? safeJsonParseStatus(r.breakdown_json, undefined)
+        : { ok: false, value: undefined };
+      const rawBreakdown =
+        breakdownParsed.ok && breakdownParsed.value && typeof breakdownParsed.value === "object"
+          ? breakdownParsed.value
+          : undefined;
+      const isWrapped = rawBreakdown && "_v" in rawBreakdown && rawBreakdown._v === 2;
+      const validKind =
+        r.kind === "flashcard" || r.kind === "simulado" || r.kind === "review"
+          ? r.kind
+          : "question";
+      return {
+        id: String(r.attempt_id),
+        examId: typeof r.exam_id === "string" ? r.exam_id : "saep",
+        courseId: typeof r.course_id === "string" ? r.course_id : "redes",
+        blockId: typeof r.block_id === "string" ? r.block_id : undefined,
+        materialId: typeof r.material_id === "string" ? r.material_id : undefined,
+        kind: validKind,
+        title: typeof r.title === "string" ? r.title : "Prática SAEP",
+        totalItems: Math.max(0, Number(r.total_items) || 0),
+        answeredItems:
+          isWrapped && typeof rawBreakdown.answeredItems === "number"
+            ? rawBreakdown.answeredItems
+            : undefined,
+        blankItems:
+          isWrapped && typeof rawBreakdown.blankItems === "number"
+            ? rawBreakdown.blankItems
+            : undefined,
+        correctItems: Math.max(0, Number(r.correct_items) || 0),
+        scorePercent: Math.max(0, Math.min(100, Number(r.score_percent) || 0)),
+        durationSec: Math.max(0, Number(r.duration_sec) || 0),
+        breakdownByBlock: isWrapped ? rawBreakdown.blocks : rawBreakdown,
+        unclassifiedTotal:
+          isWrapped && typeof rawBreakdown.unclassifiedTotal === "number"
+            ? rawBreakdown.unclassifiedTotal
+            : undefined,
+        unclassifiedCorrect:
+          isWrapped && typeof rawBreakdown.unclassifiedCorrect === "number"
+            ? rawBreakdown.unclassifiedCorrect
+            : undefined,
+        createdAt: typeof r.created_at === "string" ? r.created_at : new Date().toISOString(),
+      };
+    });
+  }
+
   getLessonProgressMap() {
     const rows = this.db.prepare("SELECT * FROM lesson_progress").all();
     const map = {};
@@ -905,6 +1745,10 @@ export class CodeEntryDatabase {
       dailyStudyLog: this.getDailyStudyLogMap(),
       roadmapProgress: this.getRoadmapProgressMap(),
       savedRoadmaps: this.getSavedRoadmapsList(),
+      prepSubtopicProgress: this.getPrepSubtopicProgressMap(),
+      prepMaterials: this.getPrepMaterialsList(),
+      prepAttempts: this.getPrepAttemptsList(),
+      prepMistakes: this.getPrepMistakesList(),
     };
   }
 
@@ -945,6 +1789,10 @@ export class CodeEntryDatabase {
       "dailyStudyLog",
       "roadmapProgress",
       "savedRoadmaps",
+      "prepSubtopicProgress",
+      "prepMaterials",
+      "prepAttempts",
+      "prepMistakes",
     ];
     if (!data || typeof data !== "object" || !recognizedKeys.some(k => k in data)) {
       throw new StorageSchemaError(
@@ -1120,6 +1968,53 @@ export class CodeEntryDatabase {
         }
       }
 
+      if (data.prepSubtopicProgress && typeof data.prepSubtopicProgress === "object") {
+        const stmt = this.db.prepare(
+          `INSERT OR REPLACE INTO prep_subtopic_progress (subtopic_id, exam_id, course_id, block_id, subject_id, status, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        );
+        for (const [key, rawSp] of Object.entries(data.prepSubtopicProgress)) {
+          if (!rawSp || typeof rawSp !== "object") continue;
+          const subtopicId =
+            typeof rawSp.subtopicId === "string" && rawSp.subtopicId.trim()
+              ? rawSp.subtopicId.trim()
+              : key;
+          const status = VALID_PREP_STATUSES.has(rawSp.status) ? rawSp.status : "not_started";
+          if (!subtopicId || status === "not_started") continue;
+          stmt.run(
+            subtopicId,
+            String(rawSp.examId || "saep"),
+            String(rawSp.courseId || "redes"),
+            String(rawSp.blockId || ""),
+            String(rawSp.subjectId || ""),
+            status,
+            typeof rawSp.updatedAt === "string" && rawSp.updatedAt
+              ? rawSp.updatedAt
+              : new Date().toISOString()
+          );
+        }
+      }
+
+      if (Array.isArray(data.prepMaterials)) {
+        for (const mat of data.prepMaterials) {
+          if (mat && typeof mat === "object" && typeof mat.id === "string" && mat.id.trim()) {
+            this.upsertPrepMaterial(mat);
+          }
+        }
+      }
+
+      if (Array.isArray(data.prepAttempts)) {
+        for (const att of [...data.prepAttempts].reverse()) {
+          if (att && typeof att === "object") {
+            this.recordPrepAttempt(att);
+          }
+        }
+      }
+
+      if (Array.isArray(data.prepMistakes)) {
+        this.recordPrepMistakesBatch(data.prepMistakes);
+      }
+
       return this.getBootstrap();
     });
   }
@@ -1135,6 +2030,10 @@ export class CodeEntryDatabase {
       DELETE FROM daily_study_log;
       DELETE FROM roadmap_progress;
       DELETE FROM saved_roadmaps;
+      DELETE FROM prep_subtopic_progress;
+      DELETE FROM prep_materials;
+      DELETE FROM prep_attempts;
+      DELETE FROM prep_mistake_review;
     `);
     if (this.tableExists("sqlite_sequence")) {
       this.db.exec("DELETE FROM sqlite_sequence WHERE name = 'activity_history';");

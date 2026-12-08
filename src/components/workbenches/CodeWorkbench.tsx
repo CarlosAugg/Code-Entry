@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   CheckCircle2,
   Clock,
   Eraser,
@@ -14,6 +15,13 @@ import type { EvaluationContext, TestCaseSpec, TrackId } from "../../types/curri
 import type { CodeRunResponse, ExecutionHistoryEntry } from "../../types/execution";
 import { CodeEditor } from "../editor/CodeEditor";
 
+export interface WorkbenchValidationState {
+  status: "passed" | "incomplete" | "error";
+  title: string;
+  detail?: string;
+  pulseKey: number;
+}
+
 interface CodeWorkbenchProps {
   trackId: "logic" | "cpp" | "js" | "python";
   code: string;
@@ -24,6 +32,7 @@ interface CodeWorkbenchProps {
   onChangeCode: (next: string) => void;
   onChangeStdin?: (next: string) => void;
   onEvaluate?: (ctx: EvaluationContext, durationMs: number) => void;
+  validationState?: WorkbenchValidationState | null;
   accentColor?: string;
   darkTextOnAccent?: boolean;
 }
@@ -58,18 +67,21 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
   onChangeCode,
   onChangeStdin,
   onEvaluate,
+  validationState = null,
   accentColor = "var(--accent-primary)",
   darkTextOnAccent = false,
 }) => {
   const [running, setRunning] = useState(false);
   const [showStdin, setShowStdin] = useState(requiresStdin);
   const [lastRun, setLastRun] = useState<CodeRunResponse | null>(null);
+  const [runPulseKey, setRunPulseKey] = useState(0);
   const [outputTab, setOutputTab] = useState<"console" | "vars" | "tests" | "history">("console");
   const [execHistory, setExecHistory] = useState<ExecutionHistoryEntry[]>([]);
 
   useEffect(() => {
     setShowStdin(requiresStdin);
     setLastRun(null);
+    setRunPulseKey(0);
     setOutputTab("console");
   }, [requiresStdin, starterCode, trackId]);
 
@@ -79,6 +91,7 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
     try {
       const res = await runCodeInWorker(trackId, code, stdin, testCases);
       setLastRun(res);
+      setRunPulseKey(k => k + 1);
       if (res.testResults.length > 0 && res.testResults.some(t => !t.passed)) {
         setOutputTab("tests");
       } else {
@@ -128,6 +141,14 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
       ? "Python 3"
       : "JavaScript ES2024";
   const passedTests = lastRun?.testResults.filter(t => t.passed).length ?? 0;
+  const effectiveStatus: "idle" | "passed" | "incomplete" | "error" = !lastRun
+    ? "idle"
+    : !lastRun.success || validationState?.status === "error"
+    ? "error"
+    : validationState?.status === "incomplete"
+    ? "incomplete"
+    : "passed";
+  const feedbackPulseKey = validationState?.pulseKey ?? runPulseKey;
 
   return (
     <div className="ce-workbench">
@@ -211,7 +232,18 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
         </div>
       )}
 
-      <div className="ce-output-panel">
+      <div
+        key={`output-status-${effectiveStatus}-${feedbackPulseKey}`}
+        className={`ce-output-panel ${
+          effectiveStatus === "error"
+            ? "is-run-error"
+            : effectiveStatus === "incomplete"
+            ? "is-run-incomplete"
+            : effectiveStatus === "passed" && validationState
+            ? "is-run-passed"
+            : ""
+        }`}
+      >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             <button
@@ -255,16 +287,46 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {lastRun && (
               <span
-                className={`ce-badge ${lastRun.success ? "ce-badge-diff-easy" : "ce-badge-diff-hard"}`}
+                className={`ce-badge ${
+                  effectiveStatus === "error"
+                    ? "ce-badge-diff-hard"
+                    : effectiveStatus === "incomplete"
+                    ? "ce-badge-diff-medium"
+                    : "ce-badge-diff-easy"
+                }`}
               >
-                {lastRun.success ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                {effectiveStatus === "error" ? (
+                  <XCircle size={12} />
+                ) : effectiveStatus === "incomplete" ? (
+                  <AlertTriangle size={12} />
+                ) : (
+                  <CheckCircle2 size={12} />
+                )}
                 <span>
-                  {lastRun.success ? `Concluído em ${lastRun.durationMs}ms` : "Erro de execução"}
+                  {effectiveStatus === "error"
+                    ? validationState?.title || "Erro de execução"
+                    : effectiveStatus === "incomplete"
+                    ? validationState?.title || "Objetivos pendentes"
+                    : validationState?.title || `Concluído em ${lastRun.durationMs}ms`}
                 </span>
               </span>
             )}
           </div>
         </div>
+
+        {lastRun && validationState && (effectiveStatus === "error" || effectiveStatus === "incomplete") && (
+          <div className={`ce-run-feedback-banner is-${effectiveStatus}`} role="status" aria-live="polite">
+            {effectiveStatus === "error" ? (
+              <XCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+            ) : (
+              <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+            )}
+            <div>
+              <strong>{validationState.title}</strong>
+              {validationState.detail && <p style={{ margin: "2px 0 0" }}>{validationState.detail}</p>}
+            </div>
+          </div>
+        )}
 
         {outputTab === "console" && (
           <pre className="ce-output-pre">

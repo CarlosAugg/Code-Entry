@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { BookOpen, Maximize2, Menu, Minimize2, Search, X } from "lucide-react";
 import { CHALLENGES } from "../../data/challenges";
 import { ALL_LESSONS } from "../../data/lessons";
+import { PREPARATION_EXAMS } from "../../data/preparation";
 import { ROADMAPS, getAllRoadmapProjects } from "../../data/roadmaps";
 import { TRACK_MAP, TRACKS } from "../../data/tracks";
 import { usePlatform } from "../../context/PlatformContext";
@@ -13,7 +14,15 @@ interface TopbarProps {
 }
 
 interface SearchHit {
-  kind: "Trilha" | "Aula" | "Desafio" | "Roadmap" | "Projeto" | "Tópico";
+  kind:
+    | "Trilha"
+    | "Aula"
+    | "Desafio"
+    | "Roadmap"
+    | "Projeto"
+    | "Tópico"
+    | "Preparação"
+    | "Bloco SAEP";
   title: string;
   subtitle: string;
   to: string;
@@ -131,6 +140,35 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
             to: `/roadmaps/${rm.id}?topico=${node.id}`,
             accent: rm.accentColor,
           });
+        }
+      }
+    }
+
+    for (const exam of PREPARATION_EXAMS) {
+      for (const course of exam.courses) {
+        const courseHay = `${exam.shortName} ${exam.name} ${course.title} ${course.description}`.toLowerCase();
+        if (courseHay.includes(q)) {
+          hits.push({
+            kind: "Preparação",
+            title: `${exam.shortName} — ${course.shortTitle}`,
+            subtitle: course.title,
+            to: `/preparacao/${exam.id}/${course.id}`,
+            accent: course.accentColor,
+          });
+        }
+        for (const blk of course.blocks) {
+          const blkHay = `bloco ${blk.code} ${blk.title} ${blk.partTitle} ${blk.subjects
+            .map(s => `${s.code} ${s.title}`)
+            .join(" ")}`.toLowerCase();
+          if (blkHay.includes(q)) {
+            hits.push({
+              kind: "Bloco SAEP",
+              title: `Bloco ${blk.code} — ${blk.title}`,
+              subtitle: `${course.shortTitle} · ${blk.partTitle}`,
+              to: `/preparacao/${exam.id}/${course.id}/blocos/${blk.id}`,
+              accent: course.accentColor,
+            });
+          }
         }
       }
     }

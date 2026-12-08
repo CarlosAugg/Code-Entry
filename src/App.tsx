@@ -15,6 +15,9 @@ import { RoadmapsPage } from "./pages/RoadmapsPage";
 import { RoadmapDetailPage } from "./pages/RoadmapDetailPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { CoursesPage } from "./pages/CoursesPage";
+import { PreparationHubPage } from "./pages/PreparationHubPage";
+import { PreparationCoursePage } from "./pages/PreparationCoursePage";
+import { PreparationBlockPage } from "./pages/PreparationBlockPage";
 
 export const App: React.FC = () => {
   return (
@@ -30,6 +33,11 @@ export const App: React.FC = () => {
             <Route path="/roadmaps/:roadmapId" element={<RoadmapDetailPage />} />
             <Route path="/projetos" element={<ProjectsPage />} />
             <Route path="/plano-de-estudos" element={<CoursesPage />} />
+            <Route path="/preparacao" element={<PreparationHubPage />} />
+            <Route path="/preparacao/saep" element={<Navigate to="/preparacao/saep/redes" replace />} />
+            <Route path="/preparacao/:examId/:courseId/blocos/:blockId" element={<PreparationBlockPage />} />
+            <Route path="/preparacao/:examId/:courseId/:section" element={<PreparationCoursePage />} />
+            <Route path="/preparacao/:examId/:courseId" element={<PreparationCoursePage />} />
             <Route path="/desafios" element={<ChallengesPage />} />
             <Route path="/desafios/:challengeId" element={<ChallengeDetailPage />} />
             <Route path="/laboratorios" element={<LabsPage />} />

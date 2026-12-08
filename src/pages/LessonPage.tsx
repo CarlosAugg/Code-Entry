@@ -29,7 +29,7 @@ import { TechIcon } from "../components/shared/TechIcon";
 import { LessonConceptDiagram } from "../components/study/LessonConceptDiagram";
 import { hasInteractiveTheater } from "../data/theater/registry";
 import { LessonInteractiveTheater } from "../components/study/LessonInteractiveTheater";
-import { CodeWorkbench } from "../components/workbenches/CodeWorkbench";
+import { CodeWorkbench, type WorkbenchValidationState } from "../components/workbenches/CodeWorkbench";
 import { WebWorkbench } from "../components/workbenches/WebWorkbench";
 import { LinuxWorkbench } from "../components/workbenches/LinuxWorkbench";
 import { SqlWorkbench } from "../components/workbenches/SqlWorkbench";
@@ -65,6 +65,7 @@ export const LessonPage: React.FC = () => {
   const [liveDoneIds, setLiveDoneIds] = useState<string[]>(
     () => data.lessonProgress[lesson.id]?.objectivesDone || []
   );
+  const [validationState, setValidationState] = useState<WorkbenchValidationState | null>(null);
   const [recallAnswers, setRecallAnswers] = useState<Record<string, number>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">(
@@ -98,6 +99,7 @@ export const LessonPage: React.FC = () => {
     setCode(nextDraft?.code ?? lesson.starterCode);
     setStdin(nextDraft?.stdin ?? lesson.defaultStdin ?? "");
     setLiveDoneIds(data.lessonProgress[lesson.id]?.objectivesDone || []);
+    setValidationState(null);
     setHintLevel(0);
     setActiveTab("learn");
     setPedagogyCollapsed(false);
@@ -164,6 +166,33 @@ export const LessonPage: React.FC = () => {
     const completed = allObjectivesDone && allTestsDone;
 
     setLiveDoneIds(mergedObjectives);
+
+    if (!ctx.success) {
+      setValidationState({
+        status: "error",
+        title: "Erro ao executar",
+        detail: ctx.error || "Revise a sintaxe do código e tente executar novamente.",
+        pulseKey: Date.now(),
+      });
+    } else if (!completed) {
+      const firstMissing = lesson.objectives.find(o => !mergedObjectives.includes(o.id));
+      const remaining = lesson.objectives.length - mergedObjectives.length;
+      setValidationState({
+        status: "incomplete",
+        title: `${mergedObjectives.length}/${lesson.objectives.length} objetivos`,
+        detail: firstMissing
+          ? `Faltam ${remaining} objetivo(s). Próximo passo: ${firstMissing.label}`
+          : "Verifique os testes pendentes para concluir a aula.",
+        pulseKey: Date.now(),
+      });
+    } else {
+      setValidationState({
+        status: "passed",
+        title: "Objetivos concluídos!",
+        detail: "Todos os objetivos desta aula foram atendidos.",
+        pulseKey: Date.now(),
+      });
+    }
 
     try {
       await recordLessonResult({
@@ -1063,6 +1092,7 @@ export const LessonPage: React.FC = () => {
               onChangeCode={handleChangeCode}
               onChangeStdin={handleChangeStdin}
               onEvaluate={handleEvaluate}
+              validationState={validationState}
               accentColor={track.accentColor}
               darkTextOnAccent={track.darkTextOnAccent}
             />

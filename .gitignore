@@ -22,3 +22,10 @@ desktop.ini
 # Artefatos auxiliares locais
 /repomix-output.xml
 /data/
+/tmp/
+/local-packs/
+
+# Documentos privados de planejamento e contexto local
+Untitled-1.md
+Untitled-2.md
+CODE_ENTRY_MEMORIA_DE_IDEIAS.md

@@ -1,0 +1,344 @@
+{
+  "format": "code-entry-prep-pack",
+  "schemaVersion": 2,
+  "packId": "saep-redes-essencial-v1",
+  "title": "SAEP Redes — Pacote Essencial de Estudo (Exemplo Offline)",
+  "description": "Conjunto autoral compacto para testar o fluxo completo de compartilhamento por arquivo: 1 baralho de flashcards (Bloco 09), 1 banco de 6 questões comentadas (Bloco 04 e blocos relacionados), 1 resumo de subnetting IPv4/CIDR, 1 configuração de simulado e 1 coleção integradora.",
+  "examId": "saep",
+  "courseId": "redes",
+  "author": {
+    "id": "exemplo-redes-autoral",
+    "name": "Grupo de Estudos Redes · Material Exemplo",
+    "role": "student"
+  },
+  "license": "CC-BY-SA-4.0",
+  "provenanceNote": "Conteúdo autoral original elaborado exclusivamente com base na matriz curricular de Técnico em Redes de Computadores (Blocos 02, 04, 07, 09 e 17). Não constitui prova oficial nem reprodução de questões do SAEP.",
+  "isOfficialMaterial": false,
+  "createdAt": "2026-11-24T09:00:00.000Z",
+  "exportedAt": "2026-11-24T09:00:00.000Z",
+  "materials": [
+    {
+      "id": "pack-saep-fc-01",
+      "kind": "flashcard-deck",
+      "title": "Portas Essenciais e Protocolos TCP/UDP (Bloco 09)",
+      "description": "8 cartões de memorização rápida sobre portas padrão, encapsulamento e serviços essenciais de rede.",
+      "examId": "saep",
+      "courseId": "redes",
+      "blockId": "saep-redes-b09",
+      "subjectId": "saep-redes-s9-3",
+      "category": "Bloco 09 — Protocolos, portas e serviços de rede",
+      "difficulty": "Básico",
+      "tags": ["portas", "tcp", "udp", "bloco-09"],
+      "author": {
+        "id": "exemplo-redes-autoral",
+        "name": "Grupo de Estudos Redes · Material Exemplo",
+        "role": "student"
+      },
+      "origin": "community-shared",
+      "visibility": "private",
+      "license": "CC-BY-SA-4.0",
+      "provenanceNote": "Elaborado a partir da tabela de portas do Bloco 09 (9.3) e fundamentos do Bloco 02/09.",
+      "rightsConfirmed": true,
+      "version": 1,
+      "moderationStatus": "clean",
+      "reports": [],
+      "verifiedByCurator": false,
+      "payload": {
+        "kind": "flashcard-deck",
+        "cards": [
+          {
+            "id": "saep-fc-1",
+            "front": "Quais portas e protocolos identificam SSH/SFTP e Telnet, e qual a principal diferença de segurança?",
+            "back": "SSH/SFTP usa 22/TCP com tráfego criptografado; Telnet usa 23/TCP em texto claro.",
+            "hint": "Ambas realizam acesso remoto por terminal (Bloco 09 · 9.3)",
+            "subtopicId": "saep-redes-s9-3-t02"
+          },
+          {
+            "id": "saep-fc-2",
+            "front": "Em qual porta opera o DNS para consultas padrão e quando ele alterna de UDP para TCP?",
+            "back": "Porta 53: UDP para consultas rápidas comuns; TCP para transferência de zona ou respostas maiores.",
+            "hint": "Bloco 09 · 9.3",
+            "subtopicId": "saep-redes-s9-3-t05"
+          },
+          {
+            "id": "saep-fc-3",
+            "front": "Quais portas o DHCP utiliza para cliente e servidor no IPv4?",
+            "back": "67/UDP (servidor DHCP) e 68/UDP (cliente DHCP).",
+            "hint": "Protocolo orientado a mensagens DORA em UDP.",
+            "subtopicId": "saep-redes-s9-3-t06"
+          },
+          {
+            "id": "saep-fc-4",
+            "front": "Diferencie HTTP, HTTPS e SMTP quanto às portas padrão.",
+            "back": "HTTP: 80/TCP · HTTPS: 443/TCP · SMTP: 25/TCP.",
+            "hint": "Aplicações Web e envio de e-mail.",
+            "subtopicId": "saep-redes-s9-3-t07"
+          },
+          {
+            "id": "saep-fc-5",
+            "front": "Para que servem SNMP (161/162 UDP) e Syslog (514 UDP)?",
+            "back": "SNMP monitora e consulta agentes/traps (161 consulta, 162 trap); Syslog centraliza logs de eventos na porta 514/UDP.",
+            "hint": "Gerenciamento e logs de dispositivos.",
+            "subtopicId": "saep-redes-s9-3-t15"
+          },
+          {
+            "id": "saep-fc-6",
+            "front": "Qual a função do protocolo ARP na infraestrutura IPv4?",
+            "back": "Resolver um endereço IPv4 conhecido no endereço MAC correspondente dentro da rede local.",
+            "hint": "Bloco 09 · 9.1",
+            "subtopicId": "saep-redes-s9-1-t01"
+          },
+          {
+            "id": "saep-fc-7",
+            "front": "O que acontece com os endereços MAC e IP durante o roteamento normal entre sub-redes?",
+            "back": "Os endereços MAC de origem e destino são alterados a cada salto de enlace; os endereços IP de origem e destino permanecem preservados (sem NAT).",
+            "hint": "Bloco 02 · 2.4 (Encapsulamento)",
+            "subtopicId": "saep-redes-s2-4-t07"
+          },
+          {
+            "id": "saep-fc-8",
+            "front": "Qual porta é utilizada por padrão pelo RDP (Remote Desktop Protocol)?",
+            "back": "3389/TCP (também pode empregar UDP 3389 para transporte complementar).",
+            "hint": "Acesso remoto gráfico em ambientes Windows.",
+            "subtopicId": "saep-redes-s9-3-t21"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pack-saep-qb-01",
+      "kind": "question-bank",
+      "title": "Questões Comentadas — Fundamentos, IPv4, VLAN e Segurança",
+      "description": "6 questões autorais inéditas baseadas diretamente nos blocos 02, 04, 07, 09 e 17 da matriz curricular SAEP.",
+      "examId": "saep",
+      "courseId": "redes",
+      "blockId": "saep-redes-b04",
+      "subjectId": "saep-redes-s4-3",
+      "category": "Bloco 04 — IPv4, endereçamento e subnetting",
+      "difficulty": "Intermediário",
+      "tags": ["ipv4", "subnetting", "osi", "vlan", "seguranca", "portas"],
+      "author": {
+        "id": "exemplo-redes-autoral",
+        "name": "Grupo de Estudos Redes · Material Exemplo",
+        "role": "student"
+      },
+      "origin": "community-shared",
+      "visibility": "private",
+      "license": "CC-BY-SA-4.0",
+      "provenanceNote": "Questões autorais elaboradas sobre os tópicos da matriz SAEP Redes para exercício local.",
+      "rightsConfirmed": true,
+      "version": 1,
+      "moderationStatus": "clean",
+      "reports": [],
+      "verifiedByCurator": false,
+      "payload": {
+        "kind": "question-bank",
+        "questions": [
+          {
+            "id": "saep-q-1",
+            "stem": "Uma empresa recebeu o bloco 192.168.10.0/24 e precisa segmentar uma VLAN administrativa utilizando o prefixo /26. Quantos endereços de host utilizáveis existem nessa sub-rede e qual é a máscara decimal pontuada correspondente?",
+            "options": [
+              "62 hosts utilizáveis e máscara 255.255.255.192",
+              "64 hosts utilizáveis e máscara 255.255.255.192",
+              "30 hosts utilizáveis e máscara 255.255.255.224",
+              "126 hosts utilizáveis e máscara 255.255.255.128"
+            ],
+            "correctIndex": 0,
+            "explanation": "Um prefixo /26 deixa 6 bits para host (2^6 = 64 endereços totais). Subtraindo o endereço de rede e o de broadcast, restam 62 hosts utilizáveis. A máscara binária 11111111.11111111.11111111.11000000 equivale a 255.255.255.192.",
+            "difficulty": "Intermediário",
+            "subtopicId": "saep-redes-s4-3-t05",
+            "sourceNote": "Bloco 04 · 4.3 (Subnetting)"
+          },
+          {
+            "id": "saep-q-2",
+            "stem": "Qual faixa de endereços abaixo pertence exclusivamente às redes privadas definidas pela RFC 1918?",
+            "options": [
+              "169.254.0.0/16",
+              "172.16.0.0/12",
+              "127.0.0.0/8",
+              "192.0.2.0/24"
+            ],
+            "correctIndex": 1,
+            "explanation": "A RFC 1918 reserva 10.0.0.0/8, 172.16.0.0/12 (172.16.0.0 a 172.31.255.255) e 192.168.0.0/16. Já 169.254.0.0/16 é APIPA e 127.0.0.0/8 é loopback.",
+            "difficulty": "Básico",
+            "subtopicId": "saep-redes-s4-2-t04",
+            "sourceNote": "Bloco 04 · 4.2 (Faixas RFC 1918)"
+          },
+          {
+            "id": "saep-q-3",
+            "stem": "Durante o encaminhamento IPv4 normal de um pacote entre dois roteadores (sem uso de NAT), o que ocorre com os cabeçalhos de camada 2 e camada 3?",
+            "options": [
+              "O IP de origem e o MAC de origem permanecem iguais até o destino final.",
+              "O endereço MAC é preservado e o endereço IP é trocado a cada salto.",
+              "Os endereços MAC de origem e destino mudam a cada enlace, enquanto os endereços IP de origem e destino são preservados.",
+              "Apenas o número de porta de origem é recalculado pelos roteadores intermediários."
+            ],
+            "correctIndex": 2,
+            "explanation": "Cada roteador desencapsula o quadro da camada de enlace (MAC anterior) e cria um novo quadro para o próximo enlace mantendo os IPs fim a fim preservados.",
+            "difficulty": "Intermediário",
+            "subtopicId": "saep-redes-s2-4-t07",
+            "sourceNote": "Bloco 02 · 2.4 (Encapsulamento)"
+          },
+          {
+            "id": "saep-q-4",
+            "stem": "Em uma topologia de switches gerenciáveis com múltiplas VLANs, qual o papel de uma porta configurada como Trunk utilizando IEEE 802.1Q?",
+            "options": [
+              "Conectar estações finais de usuários restringindo o tráfego a apenas uma VLAN não marcada.",
+              "Transportar tráfego de múltiplas VLANs entre switches ou para um roteador (router-on-a-stick) identificando os quadros com tags.",
+              "Substituir o protocolo STP bloqueando automaticamente todas as portas redundantes.",
+              "Converter endereços privados em endereços públicos na saída para a WAN."
+            ],
+            "correctIndex": 1,
+            "explanation": "Portas Access atendem uma única VLAN (dispositivos finais); portas Trunk aplicam marcação IEEE 802.1Q para multiplexed tráfego de várias VLANs no mesmo enlace.",
+            "difficulty": "Básico",
+            "subtopicId": "saep-redes-s7-2-t06",
+            "sourceNote": "Bloco 07 · 7.2 (Access e Trunk)"
+          },
+          {
+            "id": "saep-q-5",
+            "stem": "Um administrador precisa liberar em firewall corporativo apenas administração remota cifrada via terminal Linux e consultas de resolução de nomes. Quais portas deve permitir?",
+            "options": [
+              "23/TCP e 53/UDP",
+              "22/TCP e 53/UDP (e 53/TCP quando necessário)",
+              "21/TCP e 67/UDP",
+              "3389/TCP e 161/UDP"
+            ],
+            "correctIndex": 1,
+            "explanation": "SSH opera em 22/TCP de forma criptografada (ao contrário do Telnet 23/TCP em texto plano) e DNS opera na porta 53.",
+            "difficulty": "Básico",
+            "subtopicId": "saep-redes-s9-3-t02",
+            "sourceNote": "Bloco 09 · 9.3 (Portas importantes)"
+          },
+          {
+            "id": "saep-q-6",
+            "stem": "No contexto de Segurança de Redes, qual combinação associa corretamente princípio e mecanismo de proteção?",
+            "options": [
+              "Disponibilidade garantida exclusivamente por funções hash sem salt.",
+              "Confidencialidade protegida por criptografia em trânsito e controle de acesso por MFA e ACLs.",
+              "Integridade garantida apenas pela desativação de firewalls de borda.",
+              "Autenticidade obtida exclusivamente com uso de protocolo HTTP na porta 80."
+            ],
+            "correctIndex": 1,
+            "explanation": "Criptografia preserva confidencialidade contra interceptação; hashing verifica integridade; MFA e ACLs reforçam autenticação e autorização no controle de acesso.",
+            "difficulty": "Básico",
+            "subtopicId": "saep-redes-s17-1-t01",
+            "sourceNote": "Bloco 17 · 17.1, 17.3 e 17.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pack-saep-sum-01",
+      "kind": "summary",
+      "title": "Guia Rápido — Subnetting IPv4 e Prefixos CIDR (Bloco 04)",
+      "description": "Resumo enxuto de consulta para cálculo de rede, broadcast, primeiro/último host e faixas RFC 1918.",
+      "examId": "saep",
+      "courseId": "redes",
+      "blockId": "saep-redes-b04",
+      "subjectId": "saep-redes-s4-3",
+      "category": "Bloco 04 — IPv4, endereçamento e subnetting",
+      "difficulty": "Básico",
+      "tags": ["cidr", "subnetting", "ipv4", "resumo"],
+      "author": {
+        "id": "exemplo-redes-autoral",
+        "name": "Grupo de Estudos Redes · Material Exemplo",
+        "role": "student"
+      },
+      "origin": "community-shared",
+      "visibility": "private",
+      "license": "CC-BY-SA-4.0",
+      "provenanceNote": "Resumo autoral estruturado sobre os assuntos 4.2 e 4.3 da matriz SAEP Redes.",
+      "rightsConfirmed": true,
+      "version": 1,
+      "moderationStatus": "clean",
+      "reports": [],
+      "verifiedByCurator": false,
+      "payload": {
+        "kind": "summary",
+        "summary": {
+          "studyDimensionId": "dim-1",
+          "markdown": "# Subnetting IPv4 e Prefixos CIDR\n\n## 1. Fórmula essencial\n- Bits de host (h) = 32 - prefixo CIDR.\n- Endereços totais do bloco = 2^h.\n- Hosts utilizáveis = 2^h - 2 (descontando endereço de rede e broadcast).\n- Salto entre sub-redes no último octeto interessante = 256 - valor_octeto_mascara.\n\n## 2. Prefixos mais cobrados no dia a dia (/24 a /30)\n- /24 -> 255.255.255.0 -> 256 totais (254 hosts)\n- /25 -> 255.255.255.128 -> 128 totais (126 hosts)\n- /26 -> 255.255.255.192 -> 64 totais (62 hosts)\n- /27 -> 255.255.255.224 -> 32 totais (30 hosts)\n- /28 -> 255.255.255.240 -> 16 totais (14 hosts)\n- /29 -> 255.255.255.248 -> 8 totais (6 hosts)\n- /30 -> 255.255.255.252 -> 4 totais (2 hosts — ideal para enlaces ponto a ponto)\n\n## 3. Faixas privadas RFC 1918\n- 10.0.0.0/8 (10.0.0.0 a 10.255.255.255)\n- 172.16.0.0/12 (172.16.0.0 a 172.31.255.255)\n- 192.168.0.0/16 (192.168.0.0 a 192.168.255.255)",
+          "keyTakeaways": [
+            "Hosts utilizáveis = 2^(32 - prefixo) - 2",
+            "Salto de bloco = 256 - octeto da máscara",
+            "Primeiro host = Rede + 1; Último host = Broadcast - 1",
+            "RFC 1918: 10.0.0.0/8, 172.16.0.0/12 e 192.168.0.0/16",
+            "APIPA (169.254.0.0/16) indica falha de obtenção via DHCP"
+          ]
+        }
+      }
+    },
+    {
+      "id": "pack-saep-sim-01",
+      "kind": "simulado",
+      "title": "Simulado Rápido — Núcleo de Redes (6 questões)",
+      "description": "Configuração pronta de simulado cronometrado (15 min) utilizando as 6 questões comentadas do pacote exemplo.",
+      "examId": "saep",
+      "courseId": "redes",
+      "blockId": "saep-redes-b04",
+      "category": "Simulado Personalizado",
+      "difficulty": "Intermediário",
+      "tags": ["simulado", "saep-redes", "revisao-rapida"],
+      "author": {
+        "id": "exemplo-redes-autoral",
+        "name": "Grupo de Estudos Redes · Material Exemplo",
+        "role": "student"
+      },
+      "origin": "community-shared",
+      "visibility": "private",
+      "license": "CC-BY-SA-4.0",
+      "provenanceNote": "Configuração autoral vinculada ao banco de questões do pacote exemplo.",
+      "rightsConfirmed": true,
+      "version": 1,
+      "moderationStatus": "clean",
+      "reports": [],
+      "verifiedByCurator": false,
+      "payload": {
+        "kind": "simulado",
+        "simulado": {
+          "blockIds": [],
+          "questionBankIds": ["pack-saep-qb-01"],
+          "questionCount": 6,
+          "durationMinutes": 15
+        }
+      }
+    },
+    {
+      "id": "pack-saep-col-01",
+      "kind": "collection",
+      "title": "Coleção Essencial — Base de Redes para Revisão Inicial",
+      "description": "Agrupamento completo do baralho de portas, resumo de IPv4, banco de questões e simulado rápido.",
+      "examId": "saep",
+      "courseId": "redes",
+      "category": "Coleção Multiblocos",
+      "difficulty": "Intermediário",
+      "tags": ["colecao", "revisao", "saep-redes"],
+      "author": {
+        "id": "exemplo-redes-autoral",
+        "name": "Grupo de Estudos Redes · Material Exemplo",
+        "role": "student"
+      },
+      "origin": "community-shared",
+      "visibility": "private",
+      "license": "CC-BY-SA-4.0",
+      "provenanceNote": "Coleção integradora dos 4 materiais autorais incluídos no pacote de exemplo.",
+      "rightsConfirmed": true,
+      "version": 1,
+      "moderationStatus": "clean",
+      "reports": [],
+      "verifiedByCurator": false,
+      "payload": {
+        "kind": "collection",
+        "collection": {
+          "itemIds": [
+            "pack-saep-fc-01",
+            "pack-saep-qb-01",
+            "pack-saep-sum-01",
+            "pack-saep-sim-01"
+          ],
+          "goalNote": "Sequência recomendada: ler o Resumo CIDR (Bloco 04), revisar o baralho de Portas (Bloco 09), praticar as 6 questões comentadas e validar no Simulado Rápido."
+        }
+      }
+    }
+  ]
+}

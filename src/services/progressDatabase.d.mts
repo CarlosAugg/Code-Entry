@@ -7,6 +7,15 @@ import type {
   RoadmapTopicStatus,
   UserSettings,
 } from "../types/progress";
+import type {
+  MaterialReport,
+  PrepAttemptRecord,
+  PrepMistakeInput,
+  PrepMistakeRecord,
+  PrepStudyStatus,
+  PrepSubtopicProgressEntry,
+  StudyMaterialRecord,
+} from "../types/preparation";
 
 export const CURRENT_SCHEMA_VERSION: number;
 
@@ -86,6 +95,73 @@ export class CodeEntryDatabase {
     roadmapProgress: Record<string, RoadmapTopicProgressEntry>;
   };
   toggleSavedRoadmap(roadmapId: string): { saved: boolean; savedRoadmaps: string[] };
+  setPrepSubtopicStatus(payload: {
+    subtopicId: string;
+    examId: string;
+    courseId: string;
+    blockId: string;
+    subjectId: string;
+    status: PrepStudyStatus;
+  }): {
+    subtopicId: string;
+    status: PrepStudyStatus;
+    updatedAt: string;
+    prepSubtopicProgress: Record<string, PrepSubtopicProgressEntry>;
+  };
+  setPrepBlockBulkStatus(payload: {
+    examId: string;
+    courseId: string;
+    blockId: string;
+    entries: { subtopicId: string; subjectId: string }[];
+    status: PrepStudyStatus;
+  }): {
+    prepSubtopicProgress: Record<string, PrepSubtopicProgressEntry>;
+  };
+  upsertPrepMaterial(
+    material: StudyMaterialRecord & { _versionSummary?: string }
+  ): {
+    material: StudyMaterialRecord;
+    prepMaterials: StudyMaterialRecord[];
+  };
+  importPrepMaterialsBatch(
+    materials: (StudyMaterialRecord & { _versionSummary?: string })[]
+  ): {
+    imported: StudyMaterialRecord[];
+    prepMaterials: StudyMaterialRecord[];
+  };
+  deletePrepMaterial(materialId: string): {
+    deleted: boolean;
+    prepMaterials: StudyMaterialRecord[];
+  };
+  flagPrepMaterial(
+    materialId: string,
+    report: Pick<MaterialReport, "reason" | "details">
+  ): {
+    material: StudyMaterialRecord;
+    prepMaterials: StudyMaterialRecord[];
+  };
+  recordPrepAttempt(attempt: Omit<PrepAttemptRecord, "id" | "createdAt"> & { id?: string }): {
+    prepAttempts: PrepAttemptRecord[];
+  };
+  recordPrepMistakesBatch(entries: PrepMistakeInput[]): {
+    prepMistakes: PrepMistakeRecord[];
+  };
+  recordPrepMistakeReviewResult(payload: {
+    mistakeId: string;
+    chosenIndex: number;
+    isCorrect: boolean;
+  }): {
+    mistake: PrepMistakeRecord | null;
+    prepMistakes: PrepMistakeRecord[];
+  };
+  removePrepMistake(mistakeId: string): {
+    removed: boolean;
+    prepMistakes: PrepMistakeRecord[];
+  };
+  getPrepSubtopicProgressMap(): Record<string, PrepSubtopicProgressEntry>;
+  getPrepMaterialsList(): StudyMaterialRecord[];
+  getPrepAttemptsList(limit?: number): PrepAttemptRecord[];
+  getPrepMistakesList(): PrepMistakeRecord[];
   getRoadmapProgressMap(): Record<string, RoadmapTopicProgressEntry>;
   getSavedRoadmapsList(): string[];
   getDailyStudyLogMap(): Record<string, number>;

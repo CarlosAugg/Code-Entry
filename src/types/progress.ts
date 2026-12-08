@@ -1,5 +1,11 @@
 import type { TrackId } from "./curriculum";
 import type { ThemeMode, ThemePaletteId } from "../data/themes";
+import type {
+  PrepAttemptRecord,
+  PrepMistakeRecord,
+  PrepSubtopicProgressEntry,
+  StudyMaterialRecord,
+} from "./preparation";
 
 export interface UserSettings {
   displayName: string;
@@ -75,6 +81,10 @@ export interface BootstrapPayload {
   dailyStudyLog: Record<string, number>;
   roadmapProgress: Record<string, RoadmapTopicProgressEntry>;
   savedRoadmaps: string[];
+  prepSubtopicProgress: Record<string, PrepSubtopicProgressEntry>;
+  prepMaterials: StudyMaterialRecord[];
+  prepAttempts: PrepAttemptRecord[];
+  prepMistakes: PrepMistakeRecord[];
 }
 
 export type StorageErrorCode =

@@ -40,6 +40,9 @@ export default defineConfig({
           if (id.includes("/src/data/theater/") || id.includes("\\src\\data\\theater\\")) {
             return "curriculum-theater";
           }
+          if (id.includes("/src/data/preparation/") || id.includes("\\src\\data\\preparation\\")) {
+            return "curriculum-preparation";
+          }
         },
       },
     },

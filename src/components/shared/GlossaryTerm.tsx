@@ -276,6 +276,20 @@ interface AnnotatedTextProps {
   categories?: string[];
 }
 
+function renderInlineCodeSpans(text: string): React.ReactNode {
+  if (!text.includes("`")) return text;
+  const parts = text.split(/(`[^`]+`)/g);
+  return parts.map((part, i) =>
+    part.startsWith("`") && part.endsWith("`") && part.length > 2 ? (
+      <code key={i} className="ce-inline-code">
+        {part.slice(1, -1)}
+      </code>
+    ) : (
+      <React.Fragment key={i}>{part}</React.Fragment>
+    )
+  );
+}
+
 export const AnnotatedText: React.FC<AnnotatedTextProps> = ({ text = "", categories }) => {
   if (!text) return null;
   const segments = tokenizeGlossaryProse(text, categories);
@@ -283,7 +297,7 @@ export const AnnotatedText: React.FC<AnnotatedTextProps> = ({ text = "", categor
     <>
       {segments.map((seg, idx) =>
         seg.kind === "text" ? (
-          <React.Fragment key={idx}>{seg.text}</React.Fragment>
+          <React.Fragment key={idx}>{renderInlineCodeSpans(seg.text)}</React.Fragment>
         ) : (
           <GlossaryTerm key={`${seg.entry.id}-${idx}`} entry={seg.entry}>
             {seg.text}

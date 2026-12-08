@@ -16,6 +16,7 @@ export { ALL_LESSONS, LESSONS_BY_TRACK } from "../data/lessons";
 export { CHALLENGES } from "../data/challenges";
 export { ACHIEVEMENTS } from "../data/achievements";
 export { TRACKS } from "../data/tracks";
+export { buildTestProfileBackup } from "../data/testProfileBackup";
 export {
   parseWebFiles,
   serializeWebFiles,
@@ -48,3 +49,26 @@ export {
   PRE_MIGRATION_BACKUP_KEY,
   STORAGE_PRIMARY_KEY,
 } from "../services/localStoreController";
+export {
+  PREPARATION_EXAMS,
+  SAEP_REDES_COURSE,
+  SAMPLE_SAEP_PACK_FILENAME,
+  analyzePrepPackImport,
+  buildPrepPackImportPlan,
+  computeBlockProgress,
+  computeCourseProgress,
+  computeExamCountdown,
+  computeMaterialFingerprint,
+  computeSiacProgress,
+  computeTechnicalCoverage,
+  exportFlashcardsToTsv,
+  exportMaterialBundle,
+  exportPrepPack,
+  getBlockSubtopicIds,
+  getExamDateWorkspaceKey,
+  parseFlashcardsFromTsv,
+  parseImportedMaterialBundle,
+  parsePrepPackJson,
+  resolveCurriculumContext,
+  validateQuestionItems,
+} from "../data/preparation";

@@ -8,7 +8,8 @@ export type HeroIllustrationVariant =
   | "labs"
   | "achievements"
   | "history"
-  | "study-plan";
+  | "study-plan"
+  | "preparation";
 
 interface HeroIllustrationProps {
   variant: HeroIllustrationVariant;
@@ -401,6 +402,133 @@ export const HeroIllustration: React.FC<HeroIllustrationProps> = ({ variant }) =
         <rect x="26" y="128" width="196" height="6" rx="3" fill="var(--border-subtle)" />
       </g>
     </svg>
+    );
+  }
+
+  if (variant === "preparation") {
+    return (
+      <svg
+        className="ce-hero-vector-art"
+        viewBox="0 0 320 220"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <defs>
+          <radialGradient id="ce-prep-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.34" />
+            <stop offset="65%" stopColor="var(--accent-tertiary, #38bdf8)" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="ce-prep-hub" x1="126" y1="76" x2="194" y2="144" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="var(--accent-primary)" />
+            <stop offset="100%" stopColor="var(--accent-tertiary, #22d3ee)" />
+          </linearGradient>
+          <linearGradient id="ce-prep-orbit" x1="40" y1="40" x2="280" y2="180" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="var(--accent-secondary)" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="var(--accent-tertiary, #38bdf8)" stopOpacity="0.35" />
+          </linearGradient>
+        </defs>
+
+        <circle cx="160" cy="110" r="102" fill="url(#ce-prep-glow)" />
+
+        {/* Órbitas elípticas inspiradas na composição orbital */}
+        <ellipse
+          cx="160"
+          cy="110"
+          rx="116"
+          ry="66"
+          transform="rotate(-14 160 110)"
+          stroke="url(#ce-prep-orbit)"
+          strokeWidth="1.25"
+        />
+        <ellipse
+          cx="160"
+          cy="110"
+          rx="112"
+          ry="58"
+          transform="rotate(22 160 110)"
+          stroke="var(--border-accent-soft)"
+          strokeWidth="1.1"
+          strokeDasharray="4 4"
+        />
+        <circle cx="160" cy="110" r="56" stroke="var(--border-subtle)" strokeWidth="1" strokeOpacity="0.7" />
+
+        {/* Partículas orbitais */}
+        <circle cx="172" cy="36" r="3" fill="var(--accent-tertiary, #22d3ee)" />
+        <circle cx="288" cy="114" r="3" fill="var(--accent-secondary)" />
+        <circle cx="44" cy="96" r="2.2" fill="var(--accent-tertiary, #22d3ee)" opacity="0.75" />
+        <circle cx="130" cy="184" r="2.5" fill="var(--accent-secondary)" opacity="0.75" />
+
+        {/* Núcleo central */}
+        <rect
+          x="122"
+          y="72"
+          width="76"
+          height="76"
+          rx="22"
+          transform="rotate(-6 160 110)"
+          fill="var(--accent-primary)"
+          fillOpacity="0.22"
+        />
+        <rect
+          x="126"
+          y="76"
+          width="68"
+          height="68"
+          rx="19"
+          transform="rotate(-6 160 110)"
+          fill="url(#ce-prep-hub)"
+          stroke="rgba(255,255,255,0.45)"
+          strokeWidth="1.2"
+        />
+        <path
+          d="M148 118 L156 104 L165 114 L173 100"
+          stroke="#ffffff"
+          strokeWidth="2.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="148" cy="118" r="2.6" fill="#ffffff" />
+        <circle cx="156" cy="104" r="2.6" fill="#ffffff" />
+        <circle cx="165" cy="114" r="2.6" fill="#ffffff" />
+        <circle cx="173" cy="100" r="2.6" fill="#ffffff" />
+
+        {/* 4 nós satélites */}
+        <g transform="translate(36 36)">
+          <rect width="40" height="40" rx="11" fill="var(--bg-surface-elevated)" stroke="var(--border-accent-soft)" />
+          <circle cx="20" cy="15" r="2.6" stroke="var(--accent-tertiary, #22d3ee)" strokeWidth="1.6" />
+          <circle cx="14" cy="25" r="2.4" stroke="var(--accent-tertiary, #22d3ee)" strokeWidth="1.6" />
+          <circle cx="26" cy="25" r="2.4" stroke="var(--accent-tertiary, #22d3ee)" strokeWidth="1.6" />
+          <path d="M20 17.5V21M14 22.5L20 20L26 22.5" stroke="var(--accent-tertiary, #22d3ee)" strokeWidth="1.4" />
+        </g>
+
+        <g transform="translate(244 36)">
+          <rect width="40" height="40" rx="11" fill="var(--bg-surface-elevated)" stroke="var(--border-accent-soft)" />
+          <circle cx="14" cy="15" r="2.5" stroke="var(--accent-secondary)" strokeWidth="1.6" />
+          <circle cx="26" cy="25" r="2.5" stroke="var(--accent-secondary)" strokeWidth="1.6" />
+          <path d="M16.5 15H24C26 15 26 20 20 20C14 20 14 25 16 25H23.5" stroke="var(--accent-secondary)" strokeWidth="1.5" strokeLinecap="round" />
+        </g>
+
+        <g transform="translate(36 144)">
+          <rect width="40" height="40" rx="11" fill="var(--bg-surface-elevated)" stroke="var(--border-accent-soft)" />
+          <rect x="12" y="13" width="16" height="6" rx="2" stroke="var(--accent-tertiary, #22d3ee)" strokeWidth="1.5" />
+          <rect x="12" y="22" width="16" height="6" rx="2" stroke="var(--accent-tertiary, #22d3ee)" strokeWidth="1.5" />
+          <circle cx="15" cy="16" r="1" fill="var(--accent-tertiary, #22d3ee)" />
+          <circle cx="15" cy="25" r="1" fill="var(--accent-tertiary, #22d3ee)" />
+        </g>
+
+        <g transform="translate(244 144)">
+          <rect width="40" height="40" rx="11" fill="var(--bg-surface-elevated)" stroke="var(--border-accent-soft)" />
+          <path
+            d="M20 12L27 15V20.5C27 24.5 23.8 27.5 20 28.5C16.2 27.5 13 24.5 13 20.5V15L20 12Z"
+            stroke="var(--accent-tertiary, #38bdf8)"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path d="M17.2 20.2L19.2 22.2L23 18.4" stroke="var(--accent-tertiary, #38bdf8)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      </svg>
     );
   }
 

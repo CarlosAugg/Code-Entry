@@ -23,13 +23,24 @@ interface UserMenuPopoverProps {
 }
 
 export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({ onClose }) => {
-  const { data, stats, updateSettings, startTour, openThemeDock, resetProgress, restoreFromBackup } = usePlatform();
+  const {
+    data,
+    stats,
+    activeAccountKind,
+    switchAccount,
+    updateSettings,
+    startTour,
+    openThemeDock,
+    resetProgress,
+    restoreFromBackup,
+  } = usePlatform();
   const activeMode = data.settings.theme === "light" ? "light" : "dark";
   const activePalette = resolvePalette(activeMode, data.settings.themePalette);
   const navigate = useNavigate();
   const [name, setName] = useState(data.settings.displayName);
   const [goal, setGoal] = useState(String(data.settings.dailyGoalMinutes));
   const [saving, setSaving] = useState(false);
+  const [switchingAccount, setSwitchingAccount] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -88,6 +99,57 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({ onClose }) => 
           <strong style={{ fontSize: 13.5 }}>Perfil &amp; Preferências</strong>
         </div>
         <span className="ce-badge">{stats.totalXp} XP</span>
+      </div>
+
+      {/* Troca rápida de contas locais (Perfil Zerado <-> Perfil de Teste) */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 6,
+          padding: "8px 10px",
+          borderRadius: 10,
+          background: "var(--bg-surface-elevated)",
+          border: "1px solid var(--border-subtle)",
+        }}
+      >
+        <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--text-secondary)" }}>
+          Trocar conta local
+        </span>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+          <button
+            type="button"
+            disabled={switchingAccount}
+            className={`ce-btn ce-btn-sm ${activeAccountKind === "clean" ? "ce-btn-primary" : "ce-btn-ghost"}`}
+            style={{ justifyContent: "center", fontSize: 11.5 }}
+            onClick={async () => {
+              setSwitchingAccount(true);
+              try {
+                await switchAccount("clean");
+              } finally {
+                setSwitchingAccount(false);
+              }
+            }}
+          >
+            Perfil zerado
+          </button>
+          <button
+            type="button"
+            disabled={switchingAccount}
+            className={`ce-btn ce-btn-sm ${activeAccountKind === "test" ? "ce-btn-primary" : "ce-btn-ghost"}`}
+            style={{ justifyContent: "center", fontSize: 11.5 }}
+            onClick={async () => {
+              setSwitchingAccount(true);
+              try {
+                await switchAccount("test");
+              } finally {
+                setSwitchingAccount(false);
+              }
+            }}
+          >
+            Perfil de teste
+          </button>
+        </div>
       </div>
 
       <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: 10 }}>

@@ -10,6 +10,15 @@ import type {
   StorageErrorInfo,
   UserSettings,
 } from "../types/progress";
+import type {
+  MaterialReport,
+  PrepAttemptRecord,
+  PrepMistakeInput,
+  PrepMistakeRecord,
+  PrepStudyStatus,
+  PrepSubtopicProgressEntry,
+  StudyMaterialRecord,
+} from "../types/preparation";
 import {
   CodeEntryDatabase,
   StorageSchemaError,
@@ -614,6 +623,101 @@ export function createLocalStoreController(
 
     toggleSavedRoadmap(roadmapId: string): Promise<{ saved: boolean; savedRoadmaps: string[] }> {
       return run(database => database.toggleSavedRoadmap(roadmapId), true);
+    },
+
+    setPrepSubtopicStatus(payload: {
+      subtopicId: string;
+      examId: string;
+      courseId: string;
+      blockId: string;
+      subjectId: string;
+      status: PrepStudyStatus;
+    }): Promise<{
+      subtopicId: string;
+      status: PrepStudyStatus;
+      updatedAt: string;
+      prepSubtopicProgress: Record<string, PrepSubtopicProgressEntry>;
+    }> {
+      return run(database => database.setPrepSubtopicStatus(payload), true);
+    },
+
+    setPrepBlockBulkStatus(payload: {
+      examId: string;
+      courseId: string;
+      blockId: string;
+      entries: { subtopicId: string; subjectId: string }[];
+      status: PrepStudyStatus;
+    }): Promise<{
+      prepSubtopicProgress: Record<string, PrepSubtopicProgressEntry>;
+    }> {
+      return run(database => database.setPrepBlockBulkStatus(payload), true);
+    },
+
+    upsertPrepMaterial(
+      material: StudyMaterialRecord & { _versionSummary?: string }
+    ): Promise<{
+      material: StudyMaterialRecord;
+      prepMaterials: StudyMaterialRecord[];
+    }> {
+      return run(database => database.upsertPrepMaterial(material), true);
+    },
+
+    importPrepMaterialsBatch(
+      materials: (StudyMaterialRecord & { _versionSummary?: string })[]
+    ): Promise<{
+      imported: StudyMaterialRecord[];
+      prepMaterials: StudyMaterialRecord[];
+    }> {
+      return run(database => database.importPrepMaterialsBatch(materials), true);
+    },
+
+    deletePrepMaterial(materialId: string): Promise<{
+      deleted: boolean;
+      prepMaterials: StudyMaterialRecord[];
+    }> {
+      return run(database => database.deletePrepMaterial(materialId), true);
+    },
+
+    flagPrepMaterial(
+      materialId: string,
+      report: Pick<MaterialReport, "reason" | "details">
+    ): Promise<{
+      material: StudyMaterialRecord;
+      prepMaterials: StudyMaterialRecord[];
+    }> {
+      return run(database => database.flagPrepMaterial(materialId, report), true);
+    },
+
+    recordPrepAttempt(
+      attempt: Omit<PrepAttemptRecord, "id" | "createdAt"> & { id?: string }
+    ): Promise<{
+      prepAttempts: PrepAttemptRecord[];
+    }> {
+      return run(database => database.recordPrepAttempt(attempt), true);
+    },
+
+    recordPrepMistakesBatch(entries: PrepMistakeInput[]): Promise<{
+      prepMistakes: PrepMistakeRecord[];
+    }> {
+      return run(database => database.recordPrepMistakesBatch(entries), true);
+    },
+
+    recordPrepMistakeReviewResult(payload: {
+      mistakeId: string;
+      chosenIndex: number;
+      isCorrect: boolean;
+    }): Promise<{
+      mistake: PrepMistakeRecord | null;
+      prepMistakes: PrepMistakeRecord[];
+    }> {
+      return run(database => database.recordPrepMistakeReviewResult(payload), true);
+    },
+
+    removePrepMistake(mistakeId: string): Promise<{
+      removed: boolean;
+      prepMistakes: PrepMistakeRecord[];
+    }> {
+      return run(database => database.removePrepMistake(mistakeId), true);
     },
 
     exportBackup(): Promise<unknown> {

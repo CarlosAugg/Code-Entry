@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Activity,
@@ -114,6 +115,19 @@ interface StudyPhase {
 const TREE_WIDTH = 920;
 const TREE_HEIGHT = 650;
 const TOUR_STORAGE_KEY = "ce.studyTreeTourDone";
+
+const BRANCH_STUDY_ROUTES: Record<string, { to: string; label: string }> = {
+  "f1-left": { to: "/trilhas/logic", label: "Praticar na trilha de Lógica" },
+  "f1-right": { to: "/trilhas/linux", label: "Praticar na trilha de Linux" },
+  "f2-right": { to: "/trilhas/networks", label: "Praticar na trilha de Redes" },
+  "f3-left": { to: "/trilhas/database", label: "Praticar em Banco de Dados & SQL" },
+  "f3-right": { to: "/trilhas/js", label: "Praticar em JavaScript" },
+  "f4-right": { to: "/trilhas/web", label: "Praticar em Desenvolvimento Web" },
+  "f5-left": { to: "/trilhas/python", label: "Praticar em Python" },
+  "f5-right": { to: "/roadmaps/backend", label: "Explorar roadmap Backend" },
+  "f6-left": { to: "/roadmaps/systems-networks", label: "Explorar roadmap Sistemas & Redes" },
+  "f6-right": { to: "/trilhas/cpp", label: "Praticar em C++" },
+};
 
 // Todos os galhos nascem da parte superior do tronco (acima de y=400), deixando o caule inferior limpo
 const STUDY_PHASES: StudyPhase[] = [
@@ -1202,15 +1216,26 @@ export const CoursesPage: React.FC = () => {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  className="ce-icon-btn"
-                  onClick={() => setSelectedBranchId(null)}
-                  aria-label="Fechar detalhes do ramo"
-                  style={{ width: 32, height: 32 }}
-                >
-                  <X size={15} />
-                </button>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                  {BRANCH_STUDY_ROUTES[selectedEntry.branch.id] && (
+                    <Link
+                      to={BRANCH_STUDY_ROUTES[selectedEntry.branch.id].to}
+                      className="ce-btn ce-btn-primary ce-btn-sm"
+                    >
+                      <span>{BRANCH_STUDY_ROUTES[selectedEntry.branch.id].label}</span>
+                      <ArrowRight size={13} />
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    className="ce-icon-btn"
+                    onClick={() => setSelectedBranchId(null)}
+                    aria-label="Fechar detalhes do ramo"
+                    style={{ width: 32, height: 32 }}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
               </div>
 
               <div

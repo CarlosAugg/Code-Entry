@@ -6,7 +6,7 @@ import { TRACK_MAP } from "../data/tracks";
 import { usePlatform } from "../context/PlatformContext";
 import type { EvaluationContext } from "../types/curriculum";
 import { TechIcon } from "../components/shared/TechIcon";
-import { CodeWorkbench } from "../components/workbenches/CodeWorkbench";
+import { CodeWorkbench, type WorkbenchValidationState } from "../components/workbenches/CodeWorkbench";
 import { WebWorkbench } from "../components/workbenches/WebWorkbench";
 import { LinuxWorkbench } from "../components/workbenches/LinuxWorkbench";
 import { SqlWorkbench } from "../components/workbenches/SqlWorkbench";
@@ -26,6 +26,7 @@ export const ChallengeDetailPage: React.FC = () => {
   const [stdin, setStdin] = useState(savedDraft?.stdin ?? challenge.defaultStdin ?? "");
   const [hintLevel, setHintLevel] = useState(0);
   const [doneObjectives, setDoneObjectives] = useState<string[]>([]);
+  const [validationState, setValidationState] = useState<WorkbenchValidationState | null>(null);
   const [mobilePane, setMobilePane] = useState<"content" | "workbench">("content");
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">(
     savedDraft ? "saved" : "idle"
@@ -59,6 +60,7 @@ export const ChallengeDetailPage: React.FC = () => {
     setStdin(nextDraft?.stdin ?? challenge.defaultStdin ?? "");
     setHintLevel(0);
     setDoneObjectives([]);
+    setValidationState(null);
     setMobilePane("content");
     setSaveStatus(nextDraft ? "saved" : "idle");
     setSaveError(null);
@@ -104,6 +106,39 @@ export const ChallengeDetailPage: React.FC = () => {
     const objComplete = challenge.objectives.every(o => mergedObj.includes(o.id));
     const testsComplete = !ctx.testResults.length || ctx.testResults.every(t => t.passed);
     const completed = objComplete && testsComplete;
+
+    if (!ctx.success) {
+      setValidationState({
+        status: "error",
+        title: "Erro ao executar",
+        detail: ctx.error || "Corrija o erro de sintaxe ou execução e tente novamente.",
+        pulseKey: Date.now(),
+      });
+    } else if (!completed) {
+      const failedTestsCount = ctx.testResults.filter(t => !t.passed).length;
+      const firstMissing = challenge.objectives.find(o => !mergedObj.includes(o.id));
+      setValidationState({
+        status: "incomplete",
+        title:
+          failedTestsCount > 0
+            ? `${failedTestsCount} teste(s) falhou(aram)`
+            : `${mergedObj.length}/${challenge.objectives.length} objetivos`,
+        detail:
+          failedTestsCount > 0
+            ? "Confira a aba Testes ao lado para comparar sua saída com o resultado esperado."
+            : firstMissing
+            ? `Próximo objetivo pendente: ${firstMissing.label}`
+            : "Revise os requisitos do desafio e execute novamente.",
+        pulseKey: Date.now(),
+      });
+    } else {
+      setValidationState({
+        status: "passed",
+        title: "Desafio resolvido!",
+        detail: "Todos os objetivos e testes passaram.",
+        pulseKey: Date.now(),
+      });
+    }
 
     try {
       await recordChallengeResult({
@@ -268,6 +303,7 @@ export const ChallengeDetailPage: React.FC = () => {
                 scheduleDraftSave(code, next);
               }}
               onEvaluate={handleEvaluate}
+              validationState={validationState}
               accentColor={track.accentColor}
               darkTextOnAccent={track.darkTextOnAccent}
             />

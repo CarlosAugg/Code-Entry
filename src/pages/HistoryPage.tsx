@@ -25,7 +25,11 @@ export const HistoryPage: React.FC = () => {
   const filtered = useMemo(() => {
     return data.history.filter(item => {
       if (trackFilter !== "all" && item.trackId !== trackFilter) return false;
-      if (typeFilter !== "all" && item.eventType !== typeFilter) return false;
+      if (typeFilter === "prep") {
+        if (!item.eventType.startsWith("prep_")) return false;
+      } else if (typeFilter !== "all" && item.eventType !== typeFilter) {
+        return false;
+      }
       if (search.trim()) {
         const hay = `${item.title} ${item.detail}`.toLowerCase();
         if (!hay.includes(search.trim().toLowerCase())) return false;
@@ -92,27 +96,35 @@ export const HistoryPage: React.FC = () => {
         <h2 className="ce-section-title" style={{ fontSize: 15, marginBottom: 14 }}>
           Frequência nos últimos 7 dias
         </h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 10, alignItems: "end", height: 110 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 10, alignItems: "end" }}>
           {last7Days.map(d => {
-            const hPct = d.count === 0 ? 6 : Math.max(16, Math.round((d.count / maxDayCount) * 86));
+            const barHeightPx =
+              d.count === 0 ? 6 : Math.max(20, Math.round((d.count / maxDayCount) * 72));
             return (
               <Tooltip
                 key={d.dateStr}
                 content={`${d.fullDate}: ${d.count} ${d.count === 1 ? "atividade" : "atividades"}`}
                 side="top"
               >
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, height: "100%", justifyContent: "flex-end", width: "100%" }}>
-                  <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{d.count}</span>
-                  <div
-                    className="ce-bar-fill"
-                    style={{
-                      width: "100%",
-                      maxWidth: 42,
-                      height: `${hPct}%`,
-                      borderRadius: 8,
-                      background: d.count > 0 ? "linear-gradient(180deg, var(--accent-secondary), var(--accent-primary))" : "rgba(148,163,184,0.14)",
-                    }}
-                  />
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: "100%" }}>
+                  <span style={{ fontSize: 11, fontWeight: d.count > 0 ? 700 : 500, color: d.count > 0 ? "var(--text-primary)" : "var(--text-muted)" }}>
+                    {d.count}
+                  </span>
+                  <div style={{ height: 74, width: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+                    <div
+                      className="ce-bar-fill"
+                      style={{
+                        width: "100%",
+                        maxWidth: 42,
+                        height: `${barHeightPx}px`,
+                        borderRadius: 8,
+                        background:
+                          d.count > 0
+                            ? "linear-gradient(180deg, var(--accent-secondary), var(--accent-primary))"
+                            : "rgba(148,163,184,0.16)",
+                      }}
+                    />
+                  </div>
                   <span style={{ fontSize: 11.5, color: "var(--text-secondary)", textTransform: "capitalize" }}>
                     {d.label}
                   </span>
@@ -167,6 +179,7 @@ export const HistoryPage: React.FC = () => {
             <option value="challenge_completed">Desafios concluídos</option>
             <option value="challenge_attempt">Tentativas em desafios</option>
             <option value="lab_run">Laboratórios</option>
+            <option value="prep">Preparação / Simulados</option>
           </select>
         </div>
       </section>

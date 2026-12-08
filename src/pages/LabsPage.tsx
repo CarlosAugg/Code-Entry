@@ -112,7 +112,7 @@ if (btn && visor) {
 
 export const LabsPage: React.FC = () => {
   const { data, resetEpoch, saveDraft, saveWorkspace, logLabActivity } = usePlatform();
-  const [activeLab, setActiveLab] = useState<TrackId>("js");
+  const [activeLab, setActiveLab] = useState<TrackId>("logic");
   const [sqlDataset, setSqlDataset] = useState<"ecommerce" | "empresa">("ecommerce");
   const [netMode, setNetMode] = useState<NetworkWorkbenchMode>("topology");
   const draftTimers = useRef<Record<string, number>>({});
@@ -209,7 +209,7 @@ export const LabsPage: React.FC = () => {
         } as React.CSSProperties
       }
     >
-      <section className="ce-hero-banner ce-hero-with-art">
+      <section className="ce-hero-banner ce-hero-with-art ce-hero-compact">
         <AmbientAurora accentColor={track.accentColor} secondaryColor={track.accentSecondary} />
         <div>
           <span className="ce-badge" style={{ borderColor: "var(--border-accent)", color: "var(--accent-secondary)" }}>

@@ -88,6 +88,8 @@ export const DashboardPage: React.FC = () => {
   }, [data.achievements, stats]);
 
   const recentHistory = data.history.slice(0, 3);
+  const prepAttemptsCount = (data.prepAttempts || []).length;
+  const prepMistakesCount = (data.prepMistakes || []).length;
 
   return (
     <div className="ce-dashboard-grid">
@@ -341,6 +343,18 @@ export const DashboardPage: React.FC = () => {
               </span>
               <strong>{animatedXp} XP</strong>
             </div>
+            {(prepAttemptsCount > 0 || prepMistakesCount > 0) && (
+              <Link to="/preparacao/saep/redes" className="ce-stat-row" style={{ textDecoration: "none", color: "inherit" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <CheckCircle2 size={14} style={{ color: "var(--accent-tertiary, #22d3ee)" }} />
+                  Preparação
+                </span>
+                <strong style={{ color: "var(--accent-secondary)" }}>
+                  {prepAttemptsCount} sessão(ões)
+                  {prepMistakesCount > 0 ? ` · ${prepMistakesCount} para rever` : ""}
+                </strong>
+              </Link>
+            )}
           </div>
 
           <div
