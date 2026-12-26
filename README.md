@@ -4,10 +4,11 @@ Plataforma educacional interativa de programação e tecnologia. O aplicativo fu
 
 ## Recursos
 
-- 7 trilhas com 58 aulas e 21 desafios.
-- Execução local no navegador para Portugol, JavaScript, Python, C++, Linux virtual, redes e SQL.
-- 8 paletas de tema, personalização, tour interativo, metas, progresso, histórico e conquistas.
-- Dados mantidos no próprio navegador usando IndexedDB. As preferências pequenas de tema e layout usam localStorage.
+- 8 trilhas com 66 aulas, 24 desafios e 20 conquistas.
+- Execução local no navegador para Portugol, JavaScript, HTML/CSS/JS (Web), Python, C++, Linux virtual, redes e SQL.
+- Roadmaps, Projetos guiados, Plano de Estudos e Módulo Preparação offline (flashcards, simulados cronometrados, caderno de erros e importação de pacotes `.ceprep.json`).
+- 8 paletas de tema, personalização, tour interativo, metas, progresso e histórico.
+- Dados mantidos no próprio navegador usando IndexedDB (SQLite compilado para WebAssembly). As preferências pequenas de tema e layout usam `localStorage`.
 - Exportação e importação de backup JSON para levar os dados entre navegadores ou dispositivos.
 
 ## Executar durante o desenvolvimento
@@ -27,11 +28,13 @@ npm run verify
 npm run build
 ~~~
 
+### Desenvolvimento vs. Produção
+
+Ferramentas internas de apoio ao desenvolvimento (`Perfil de teste` e `Eventos da Lia (Teste)`) ficam visíveis apenas em `npm run dev` (`import.meta.env.DEV`) e são removidas automaticamente dos builds de produção (`npm run build`).
+
 ## GitHub Pages
 
-O workflow .github/workflows/pages.yml compila o projeto com a base /Code-Entry/, executa typecheck e verificações, publica dist/ como artifact e contém um job de deploy manual, limitado a execuções workflow_dispatch na branch main.
-
-A etapa de build do Pages não publica automaticamente. Para publicar, a execução manual precisa ser iniciada em main depois que essa alteração for integrada. O workflow cria dist/404.html para permitir abrir diretamente as rotas do React Router no domínio do Pages.
+O workflow `.github/workflows/pages.yml` compila o projeto com a base `/Code-Entry/`, executa `typecheck`, `verify` e `build`, gera `dist/404.html` para suportar rotas diretas do React Router e realiza o deploy automático quando há push na branch `main` (ou execução manual via `workflow_dispatch`).
 
 ## Dados locais e backups
 

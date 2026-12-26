@@ -166,9 +166,8 @@ export const PrepMistakesPanel: React.FC<PrepMistakesPanelProps> = ({
             <Sparkles size={34} style={{ color: "var(--accent-secondary)" }} />
             <h3 style={{ margin: "4px 0" }}>Sessão de revisão concluída</h3>
             <p className="ce-muted">
-              Você acertou <strong>{sessionStats.correct}</strong> de{" "}
-              <strong>{sessionStats.total}</strong> nesta rodada de revisão. As questões seguem no
-              seu caderno até você decidir retirá-las.
+              <strong>{sessionStats.correct}</strong> de <strong>{sessionStats.total}</strong>{" "}
+              acertos. Itens ficam no caderno até você remover.
             </p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
               {allMistakes.length > 0 && (
@@ -291,8 +290,8 @@ export const PrepMistakesPanel: React.FC<PrepMistakesPanelProps> = ({
                 )}
                 <p className="ce-muted" style={{ margin: "6px 0 0", fontSize: 12 }}>
                   {isRight
-                    ? "Ela continua na lista para você revisar quantas vezes quiser, ou retire-a agora se já consolidou."
-                    : "A contagem de reincidência foi atualizada para priorizar este assunto nas próximas revisões."}
+                    ? "Mantida na lista até você retirar."
+                    : "Reincidência atualizada."}
                 </p>
               </div>
             )}
@@ -346,9 +345,7 @@ export const PrepMistakesPanel: React.FC<PrepMistakesPanelProps> = ({
             Revisão de erros ({allMistakes.length})
           </h2>
           <p className="ce-muted" style={{ fontSize: 13, margin: 0 }}>
-            Toda questão respondida incorretamente em práticas ou simulados aparece aqui com o
-            gabarito comentado. Acertar uma vez registra o avanço, e você decide quando retirá-la da
-            lista.
+            Erros de práticas e simulados, com gabarito. Você decide quando remover.
           </p>
         </div>
 
@@ -369,11 +366,10 @@ export const PrepMistakesPanel: React.FC<PrepMistakesPanelProps> = ({
       {allMistakes.length === 0 ? (
         <section className="ce-surface ce-prep-empty-state">
           <Sparkles size={30} style={{ color: "var(--accent-secondary)" }} />
-          <h3>Nenhuma questão pendente de revisão</h3>
-          <p className="ce-muted" style={{ maxWidth: 520 }}>
-            Seu caderno está limpo. Quando você responder questões em <strong>Simulados</strong> ou{" "}
-            <strong>Prática livre</strong>, as questões que errar ficam reunidas aqui para retomar
-            com calma (questões deixadas em branco não entram como erro).
+          <h3>Caderno em dia</h3>
+          <p className="ce-muted" style={{ maxWidth: 440 }}>
+            Questões erradas em <strong>Simulados</strong> ou <strong>Prática</strong> aparecem
+            aqui. Em branco não entra.
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
             <button type="button" className="ce-btn ce-btn-primary" onClick={onGoToSimulados}>

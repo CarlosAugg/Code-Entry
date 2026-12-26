@@ -505,7 +505,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
             onClick={() => setPracticeBank(null)}
           >
             <X size={15} />
-            Sair da prática
+            Sair
           </button>
         </div>
 
@@ -553,8 +553,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
                   ) : (
                     <>
                       <XCircle size={16} /> Gabarito:{" "}
-                      {String.fromCharCode(65 + currentQ.correctIndex)} (será adicionada à Revisão de
-                      erros ao concluir)
+                      {String.fromCharCode(65 + currentQ.correctIndex)}
                     </>
                   )}
                 </div>
@@ -587,7 +586,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
                       className="ce-btn ce-btn-ghost"
                       onClick={() => setPqIndex(i => i + 1)}
                     >
-                      Pular (deixar em branco)
+                      Pular
                     </button>
                   )}
                 </>
@@ -605,7 +604,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
                   className="ce-btn ce-btn-primary"
                   onClick={() => void finishPractice()}
                 >
-                  Finalizar e ver resultado
+                  Finalizar
                 </button>
               )}
 
@@ -641,7 +640,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
                   onClick={onGoToMistakes}
                 >
                   <RotateCcw size={15} />
-                  Refazer as {pLastWrongCount} errada(s) na Revisão
+                  {pLastWrongCount} errada(s) na Revisão
                 </button>
               )}
               <button
@@ -703,7 +702,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
             <p className="ce-muted" style={{ margin: 0 }}>
               Acertos: <strong>{correctTotal}</strong> de{" "}
               <strong>{answeredList.length}</strong> respondida(s) (<strong>{accPct}%</strong>)
-              {blankCount > 0 ? ` · ${blankCount} em branco (não contam como erro)` : ""}
+              {blankCount > 0 ? ` · ${blankCount} em branco` : ""}
             </p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center", marginTop: 8 }}>
               {sLastWrongCount > 0 && (
@@ -713,7 +712,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
                   onClick={onGoToMistakes}
                 >
                   <RotateCcw size={15} />
-                  Refazer as {sLastWrongCount} errada(s) na Revisão
+                  {sLastWrongCount} errada(s) na Revisão
                 </button>
               )}
               <button
@@ -817,7 +816,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
               className="ce-btn ce-btn-primary"
               onClick={() => void handleFinishSimulado()}
             >
-              Finalizar simulado
+              Finalizar
             </button>
             <button
               type="button"
@@ -899,7 +898,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
                 className="ce-btn ce-btn-primary"
                 onClick={() => void handleFinishSimulado()}
               >
-                Entregar e corrigir
+                Entregar
               </button>
             )}
           </div>
@@ -918,13 +917,10 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
               <Timer size={12} /> Prática & Simulados
             </span>
             <h2 style={{ margin: "6px 0 4px", fontSize: 20 }}>
-              Praticar questões ou simular uma prova
+              Questões e simulados
             </h2>
-            <p className="ce-muted" style={{ fontSize: 13, margin: 0, maxWidth: 680 }}>
-              Escolha <strong>Prática livre</strong> para conferir o comentário a cada resposta, ou{" "}
-              <strong>Simulado cronometrado</strong> para iniciar uma prova pronta com tempo
-              definido. Questões erradas entram automaticamente na{" "}
-              <strong>Revisão de erros</strong>.
+            <p className="ce-muted" style={{ fontSize: 13, margin: 0, maxWidth: 620 }}>
+              Comentário imediato na prática livre ou prova cronometrada.
             </p>
           </div>
 
@@ -970,7 +966,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
             onClick={() => setMode("manage")}
           >
             <Settings2 size={15} />
-            Criar / Editar bancos ({questionBanks.length})
+            Bancos ({questionBanks.length})
           </button>
         </div>
       </section>
@@ -979,8 +975,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <section className="ce-surface ce-prep-integration-strip">
             <div style={{ fontSize: 13 }}>
-              <strong>Configurar simulado cronometrado:</strong> monte e salve modelos de prova
-              com tempo e bancos específicos para aparecerem na aba de simulados.
+              <strong>Simulado sob medida:</strong> salve modelos com tempo e bancos específicos.
             </div>
             <button
               type="button"
@@ -988,7 +983,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
               onClick={() => setSimConfigOpen(prev => !prev)}
             >
               <BookmarkPlus size={15} />
-              {simConfigOpen ? "Ocultar configurador" : "Novo simulado cronometrado"}
+              {simConfigOpen ? "Ocultar" : "Novo simulado"}
             </button>
           </section>
 
@@ -1119,10 +1114,9 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
       ) : questionBanks.length === 0 ? (
         <section className="ce-surface ce-prep-empty-state">
           <Sparkles size={30} style={{ color: "var(--accent-secondary)" }} />
-          <h3>Ainda não há bancos de questões neste dispositivo</h3>
-          <p className="ce-muted" style={{ maxWidth: 500 }}>
-            Importe um pacote de questões na <strong>Biblioteca</strong> para liberar a prática
-            livre e os simulados.
+          <h3>Sem bancos de questões</h3>
+          <p className="ce-muted" style={{ maxWidth: 420 }}>
+            Importe um pacote na <strong>Biblioteca</strong> para praticar.
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
             <button
@@ -1178,7 +1172,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
                       onClick={() => startPractice(bank)}
                     >
                       <Play size={14} />
-                      Praticar questões
+                      Praticar
                     </button>
                   </div>
                 </article>
@@ -1197,10 +1191,9 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
                   <path d="M29 10H43" stroke="#A78BFA" strokeWidth="2.5" strokeLinecap="round" />
                 </svg>
               </div>
-              <h3>Nenhum simulado pronto salvo ainda</h3>
-              <p className="ce-muted" style={{ maxWidth: 520 }}>
-                Você pode iniciar agora um simulado rápido com as questões disponíveis ou montar
-                um modelo personalizado no editor de bancos.
+              <h3>Nenhum simulado salvo</h3>
+              <p className="ce-muted" style={{ maxWidth: 440 }}>
+                Inicie um simulado rápido ou configure um modelo no editor.
               </p>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
                 <button
@@ -1263,7 +1256,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
                         onClick={() => launchPreset(preset)}
                       >
                         <Play size={14} />
-                        Iniciar simulado
+                        Iniciar
                       </button>
                       <button
                         type="button"
@@ -1283,8 +1276,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
 
           <section className="ce-surface ce-prep-integration-strip">
             <div style={{ fontSize: 13 }}>
-              <strong>Precisa de um simulado sob medida?</strong> A criação e os ajustes de tempo
-              ou bancos ficam organizados no editor.
+              <strong>Simulado sob medida?</strong> Ajuste tempo e bancos no editor.
             </div>
             <button
               type="button"
@@ -1295,7 +1287,7 @@ export const PrepSimuladosHub: React.FC<PrepSimuladosHubProps> = ({
               }}
             >
               <Settings2 size={14} />
-              Configurar no editor de bancos
+              Configurar
             </button>
           </section>
         </div>

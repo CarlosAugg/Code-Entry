@@ -423,7 +423,7 @@ export const PrepQuestionsPanel: React.FC<PrepQuestionsPanelProps> = ({
                     </>
                   ) : (
                     <>
-                      <XCircle size={16} /> Resposta incorreta. Gabarito:{" "}
+                      <XCircle size={16} /> Gabarito:{" "}
                       {String.fromCharCode(65 + currentQ.correctIndex)}
                     </>
                   )}
@@ -464,7 +464,7 @@ export const PrepQuestionsPanel: React.FC<PrepQuestionsPanelProps> = ({
                   className="ce-btn ce-btn-primary"
                   onClick={() => void finishPractice()}
                 >
-                  Finalizar e registrar nota
+                  Finalizar
                 </button>
               )}
             </div>
@@ -472,7 +472,7 @@ export const PrepQuestionsPanel: React.FC<PrepQuestionsPanelProps> = ({
         ) : (
           <div className="ce-prep-session-summary">
             <CheckCircle2 size={32} style={{ color: "var(--accent-primary)" }} />
-            <h4>Prática concluída e salva no histórico</h4>
+            <h4>Prática concluída</h4>
             <p className="ce-muted">
               Acertos: <strong>{correctCount}</strong> de <strong>{qList.length}</strong> (
               {Math.round((correctCount / qList.length) * 100)}%)
@@ -508,7 +508,7 @@ export const PrepQuestionsPanel: React.FC<PrepQuestionsPanelProps> = ({
             Bancos de Questões ({banks.length})
           </h3>
           <p className="ce-muted" style={{ fontSize: 13, margin: "4px 0 0" }}>
-            Organize seus bancos de questões comentadas para prática livre e simulados.
+            Bancos para prática livre e simulados.
           </p>
         </div>
         <div className="ce-prep-toolbar-actions">
@@ -763,9 +763,9 @@ export const PrepQuestionsPanel: React.FC<PrepQuestionsPanelProps> = ({
       {filteredBanks.length === 0 ? (
         <section className="ce-surface ce-prep-empty-state">
           <HelpCircle size={28} style={{ color: "var(--accent-primary)" }} />
-          <h4>Nenhum banco de questões disponível ainda</h4>
+          <h4>Nenhum banco ainda</h4>
           <p className="ce-muted">
-            Importe seus bancos na Biblioteca para começar a praticar.
+            Importe na Biblioteca para praticar.
           </p>
         </section>
       ) : (
@@ -783,7 +783,7 @@ export const PrepQuestionsPanel: React.FC<PrepQuestionsPanelProps> = ({
                 </div>
                 <h4 style={{ margin: "8px 0 4px" }}>{bank.title}</h4>
                 <p className="ce-muted" style={{ fontSize: 13, margin: 0, flex: 1 }}>
-                  {bank.description || "Sem descrição adicional."}
+                  {bank.description || "Sem descrição."}
                 </p>
                 <div className="ce-prep-material-meta">
                   <span>Autor: {bank.author.name}</span>

@@ -484,8 +484,7 @@ export const PrepLibraryPanel: React.FC<PrepLibraryPanelProps> = ({
             Biblioteca local ({materials.length})
           </h3>
           <p className="ce-muted" style={{ fontSize: 13, margin: "4px 0 0" }}>
-            Seus materiais de estudo salvos neste dispositivo. Importe pacotes para começar a
-            praticar.
+            Materiais salvos neste dispositivo.
           </p>
         </div>
         <div className="ce-prep-toolbar-actions">
@@ -874,10 +873,9 @@ export const PrepLibraryPanel: React.FC<PrepLibraryPanelProps> = ({
       {filteredMaterials.length === 0 ? (
         <section className="ce-surface ce-prep-empty-state">
           <Layers size={28} style={{ color: "var(--accent-primary)" }} />
-          <h4>Biblioteca vazia para este filtro</h4>
+          <h4>Biblioteca vazia</h4>
           <p className="ce-muted">
-            Crie resumos, baralhos, bancos de questões, simulados ou coleções — ou importe um
-            pacote <code>.json</code> do Code Entry para iniciar sua biblioteca local.
+            Crie um material ou importe um pacote <code>.json</code>.
           </p>
         </section>
       ) : (

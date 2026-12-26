@@ -107,23 +107,23 @@ export const ProjectsPage: React.FC = () => {
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <span className="ce-badge" style={{ borderColor: "var(--border-accent)", color: "var(--accent-secondary)", alignSelf: "flex-start" }}>
             <FolderKanban size={12} />
-            <ShinyText text="Aplicação Integrada & Portfólio" />
+            <ShinyText text="Portfólio" />
           </span>
 
-          <h1 className="ce-hero-title">Projetos &amp; Checkpoints Integradores</h1>
+          <h1 className="ce-hero-title">Projetos &amp; Checkpoints</h1>
 
           <p className="ce-hero-sub" style={{ marginBottom: 0 }}>
-            Construa projetos completos para unir vários conceitos e montar seu portfólio.
+            Entregas práticas para montar seu portfólio.
           </p>
 
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
             <Link to="/desafios" className="ce-btn ce-btn-ghost ce-btn-sm">
               <Swords size={13} />
-              <span>Ver Desafios independentes</span>
+              <span>Desafios</span>
             </Link>
             <Link to="/roadmaps" className="ce-btn ce-btn-ghost ce-btn-sm">
               <MapIcon size={13} />
-              <span>Explorar Roadmaps</span>
+              <span>Roadmaps</span>
             </Link>
           </div>
         </div>
@@ -168,7 +168,7 @@ export const ProjectsPage: React.FC = () => {
             onClick={() => setKindFilter("project")}
           >
             <FolderGit2 size={12} />
-            <span>Projetos Integradores ({counts.projects})</span>
+            <span>Projetos ({counts.projects})</span>
           </button>
           <button
             type="button"
@@ -229,8 +229,8 @@ export const ProjectsPage: React.FC = () => {
       {filteredItems.length === 0 ? (
         <div className="ce-rm-empty-state">
           <FolderKanban size={28} style={{ color: "var(--accent-secondary)" }} />
-          <h3>Nenhum projeto ou checkpoint encontrado</h3>
-          <p>Ajuste os filtros acima para explorar todas as entregas integradoras disponíveis.</p>
+          <h3>Nenhum item encontrado</h3>
+          <p>Ajuste os filtros acima.</p>
           <button
             type="button"
             className="ce-btn ce-btn-primary"
@@ -284,7 +284,7 @@ export const ProjectsPage: React.FC = () => {
                       }}
                     >
                       {isProject ? <FolderGit2 size={12} /> : <Flag size={12} />}
-                      <span>{isProject ? "Projeto Integrador" : "Checkpoint"}</span>
+                      <span>{isProject ? "Projeto" : "Checkpoint"}</span>
                     </span>
 
                     <Link
@@ -335,11 +335,7 @@ export const ProjectsPage: React.FC = () => {
                 <div>
                   <h2 className="ce-proj-title">{node.title}</h2>
                   <p className="ce-proj-goal">
-                    <strong>Objetivo: </strong>
                     <AnnotatedText text={node.summary} />
-                  </p>
-                  <p className="ce-proj-why">
-                    <AnnotatedText text={node.whyItMatters} />
                   </p>
                 </div>
 
@@ -353,7 +349,7 @@ export const ProjectsPage: React.FC = () => {
                   <div className="ce-proj-deliverables">
                     <strong className="ce-proj-section-label">
                       <Target size={13} style={{ color: "var(--accent-warning)" }} />
-                      <span>Resultado esperado &amp; entregas</span>
+                      <span>Entregas</span>
                     </strong>
                     <ul className="ce-rm-project-list">
                       {node.projectIdeas.map(idea => (
@@ -400,7 +396,7 @@ export const ProjectsPage: React.FC = () => {
                   ) : (
                     <Link to={`/trilhas/${roadmap.relatedTrackIds[0] || "web"}`} className="ce-btn ce-btn-primary ce-btn-sm">
                       <BookOpen size={13} />
-                      <span>Estudar base recomendada</span>
+                      <span>Estudar base</span>
                       <ArrowRight size={13} />
                     </Link>
                   )}
@@ -410,7 +406,7 @@ export const ProjectsPage: React.FC = () => {
                     className="ce-btn ce-btn-ghost ce-btn-sm"
                   >
                     <MapIcon size={13} />
-                    <span>Ver no Roadmap</span>
+                    <span>Roadmap</span>
                   </Link>
                 </div>
               </SpotlightCard>

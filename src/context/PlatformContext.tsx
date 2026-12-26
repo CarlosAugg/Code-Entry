@@ -3,7 +3,6 @@ import { ACHIEVEMENTS } from "../data/achievements";
 import { CHALLENGES } from "../data/challenges";
 import { ALL_LESSONS, LESSONS_BY_TRACK } from "../data/lessons";
 import { TRACK_MAP, TRACKS } from "../data/tracks";
-import { buildTestProfileBackup } from "../data/testProfileBackup";
 import {
   DEFAULT_DARK_PALETTE,
   DEFAULT_LIGHT_PALETTE,
@@ -347,6 +346,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [celebration, setCelebration] = useState<CompletionOutcome | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => readSidebarCollapsed());
   const [activeAccountKind, setActiveAccountKind] = useState<"clean" | "test">(() => {
+    if (!import.meta.env.DEV) return "clean";
     try {
       return window.localStorage.getItem("ce.accountKind") === "test" ? "test" : "clean";
     } catch {
@@ -1344,12 +1344,16 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const switchAccount = useCallback(
     async (kind: "clean" | "test") => {
+      if (!import.meta.env.DEV) return;
       isResettingRef.current = true;
       try {
-        const next =
-          kind === "test"
-            ? await localStore.restoreBackup(buildTestProfileBackup())
-            : await localStore.resetAllLocalData();
+        let next;
+        if (kind === "test") {
+          const { buildTestProfileBackup } = await import("../data/testProfileBackup");
+          next = await localStore.restoreBackup(buildTestProfileBackup());
+        } else {
+          next = await localStore.resetAllLocalData();
+        }
         const normalized = normalizeLoadedPayload(next);
         dataRef.current = normalized;
         setData(normalized);

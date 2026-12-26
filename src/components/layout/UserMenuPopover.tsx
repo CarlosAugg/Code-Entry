@@ -101,56 +101,58 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({ onClose }) => 
         <span className="ce-badge">{stats.totalXp} XP</span>
       </div>
 
-      {/* Troca rápida de contas locais (Perfil Zerado <-> Perfil de Teste) */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 6,
-          padding: "8px 10px",
-          borderRadius: 10,
-          background: "var(--bg-surface-elevated)",
-          border: "1px solid var(--border-subtle)",
-        }}
-      >
-        <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--text-secondary)" }}>
-          Trocar conta local
-        </span>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-          <button
-            type="button"
-            disabled={switchingAccount}
-            className={`ce-btn ce-btn-sm ${activeAccountKind === "clean" ? "ce-btn-primary" : "ce-btn-ghost"}`}
-            style={{ justifyContent: "center", fontSize: 11.5 }}
-            onClick={async () => {
-              setSwitchingAccount(true);
-              try {
-                await switchAccount("clean");
-              } finally {
-                setSwitchingAccount(false);
-              }
-            }}
-          >
-            Perfil zerado
-          </button>
-          <button
-            type="button"
-            disabled={switchingAccount}
-            className={`ce-btn ce-btn-sm ${activeAccountKind === "test" ? "ce-btn-primary" : "ce-btn-ghost"}`}
-            style={{ justifyContent: "center", fontSize: 11.5 }}
-            onClick={async () => {
-              setSwitchingAccount(true);
-              try {
-                await switchAccount("test");
-              } finally {
-                setSwitchingAccount(false);
-              }
-            }}
-          >
-            Perfil de teste
-          </button>
+      {/* Troca rápida de contas locais apenas em desenvolvimento */}
+      {import.meta.env.DEV && (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 6,
+            padding: "8px 10px",
+            borderRadius: 10,
+            background: "var(--bg-surface-elevated)",
+            border: "1px solid var(--border-subtle)",
+          }}
+        >
+          <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--text-secondary)" }}>
+            Trocar conta local
+          </span>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+            <button
+              type="button"
+              disabled={switchingAccount}
+              className={`ce-btn ce-btn-sm ${activeAccountKind === "clean" ? "ce-btn-primary" : "ce-btn-ghost"}`}
+              style={{ justifyContent: "center", fontSize: 11.5 }}
+              onClick={async () => {
+                setSwitchingAccount(true);
+                try {
+                  await switchAccount("clean");
+                } finally {
+                  setSwitchingAccount(false);
+                }
+              }}
+            >
+              Perfil zerado
+            </button>
+            <button
+              type="button"
+              disabled={switchingAccount}
+              className={`ce-btn ce-btn-sm ${activeAccountKind === "test" ? "ce-btn-primary" : "ce-btn-ghost"}`}
+              style={{ justifyContent: "center", fontSize: 11.5 }}
+              onClick={async () => {
+                setSwitchingAccount(true);
+                try {
+                  await switchAccount("test");
+                } finally {
+                  setSwitchingAccount(false);
+                }
+              }}
+            >
+              Perfil de teste
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-secondary)" }}>
@@ -302,17 +304,19 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({ onClose }) => 
           <span>Refazer tour guiado</span>
         </button>
 
-        <button
-          type="button"
-          className="ce-btn ce-btn-ghost ce-btn-sm"
-          onClick={() => {
-            onClose();
-            window.dispatchEvent(new CustomEvent("ce-lia-ambient-panel"));
-          }}
-        >
-          <Sparkles size={13} />
-          <span>Eventos da Lia (Teste)</span>
-        </button>
+        {import.meta.env.DEV && (
+          <button
+            type="button"
+            className="ce-btn ce-btn-ghost ce-btn-sm"
+            onClick={() => {
+              onClose();
+              window.dispatchEvent(new CustomEvent("ce-lia-ambient-panel"));
+            }}
+          >
+            <Sparkles size={13} />
+            <span>Eventos da Lia (Teste)</span>
+          </button>
+        )}
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           <button type="button" className="ce-btn ce-btn-ghost ce-btn-sm" onClick={handleExport}>

@@ -117,12 +117,10 @@ export const PrepPackImportPanel: React.FC<PrepPackImportPanelProps> = ({
             <FileArchive size={12} /> Compartilhamento offline por arquivo (.ceprep.json)
           </span>
           <h4 style={{ margin: "6px 0 2px" }}>
-            Importar materiais portáteis para sua biblioteca local
+            Importar pacote
           </h4>
           <p className="ce-muted" style={{ fontSize: 13, margin: 0 }}>
-            Recebeu um pacote ou exportou de outro dispositivo? Selecione o arquivo abaixo para
-            validar formato, autoria, licença e conflitos antes de gravar — tudo 100% local, sem
-            conta ou servidor.
+            Valida formato, autoria e conflitos localmente. Sem servidor.
           </p>
         </div>
       </div>
@@ -151,7 +149,7 @@ export const PrepPackImportPanel: React.FC<PrepPackImportPanelProps> = ({
           <div>
             <strong>Selecione ou arraste um pacote (.ceprep.json / .json)</strong>
             <p className="ce-muted" style={{ fontSize: 12, margin: "2px 0 0" }}>
-              Compatível com pacotes v2 (multimaterial) e exportações individuais v1.
+              Aceita v2 e v1.
             </p>
           </div>
         </div>
@@ -228,9 +226,7 @@ export const PrepPackImportPanel: React.FC<PrepPackImportPanelProps> = ({
           <div className="ce-prep-import-notice">
             <Info size={15} style={{ color: "var(--accent-secondary)", flexShrink: 0, marginTop: 2 }} />
             <span>
-              Os materiais importados serão salvos exclusivamente como <strong>privados</strong> na
-              sua instalação local, preservando autoria e procedência originais e sem reivindicar
-              curadoria oficial.
+              Salvo localmente como <strong>privado</strong>, mantendo autoria original.
             </span>
           </div>
 
@@ -281,8 +277,7 @@ export const PrepPackImportPanel: React.FC<PrepPackImportPanelProps> = ({
                     onChange={() => setStrategy("skip")}
                   />
                   <span>
-                    <strong>Ignorar existentes (recomendado):</strong> importa apenas os itens inéditos
-                    e mantém os locais intactos.
+                    <strong>Ignorar existentes (recomendado):</strong> mantém os locais intactos.
                   </span>
                 </label>
                 <label className="ce-prep-checkbox-row">
@@ -293,8 +288,7 @@ export const PrepPackImportPanel: React.FC<PrepPackImportPanelProps> = ({
                     onChange={() => setStrategy("update")}
                   />
                   <span>
-                    <strong>Atualizar correspondentes:</strong> gera nova versão local nos itens já
-                    importados mantendo seu ID.
+                    <strong>Atualizar:</strong> cria nova versão mantendo o ID.
                   </span>
                 </label>
                 <label className="ce-prep-checkbox-row">
@@ -305,8 +299,7 @@ export const PrepPackImportPanel: React.FC<PrepPackImportPanelProps> = ({
                     onChange={() => setStrategy("duplicate")}
                   />
                   <span>
-                    <strong>Importar como cópias separadas:</strong> cria novos IDs locais sem
-                    sobrescrever nada.
+                    <strong>Duplicar:</strong> cria cópia separada.
                   </span>
                 </label>
               </div>

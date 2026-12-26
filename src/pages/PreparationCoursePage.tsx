@@ -273,7 +273,7 @@ export const PreparationCoursePage: React.FC = () => {
               </h1>
               <p className="ce-hero-sub" style={{ marginBottom: 14 }}>
                 {course.heroSubheadline ||
-                  "Estude no seu ritmo com flashcards, questões comentadas, simulados cronometrados e revisão contínua dos pontos que merecem reforço — tudo salvo localmente neste dispositivo."}
+                  "Flashcards, questões, simulados e revisão de erros. Tudo salvo localmente."}
               </p>
 
               {/* Data da prova e contagem regressiva local */}
@@ -391,12 +391,11 @@ export const PreparationCoursePage: React.FC = () => {
                 <div className="ce-prep-bento-body">
                   <h3>Simulados e Questões</h3>
                   <p className="ce-muted">
-                    Resolva questões com comentário imediato no modo prática livre ou monte um
-                    simulado cronometrado completo para testar seu ritmo.
+                    Prática comentada ou simulado cronometrado.
                   </p>
                 </div>
                 <span className="ce-prep-bento-cta">
-                  Praticar ou iniciar simulado <ArrowRight size={15} />
+                  Praticar <ArrowRight size={15} />
                 </span>
               </button>
 
@@ -417,12 +416,11 @@ export const PreparationCoursePage: React.FC = () => {
                 <div className="ce-prep-bento-body">
                   <h3>Flashcards</h3>
                   <p className="ce-muted">
-                    Vire cartões rapidamente para fixar conceitos, comandos e definições e separe o
-                    que precisa rever.
+                    Memorize conceitos e separe o que precisa rever.
                   </p>
                 </div>
                 <span className="ce-prep-bento-cta">
-                  Abrir baralhos <ArrowRight size={15} />
+                  Abrir <ArrowRight size={15} />
                 </span>
               </button>
 
@@ -446,12 +444,12 @@ export const PreparationCoursePage: React.FC = () => {
                   <h3>Caderno de erros</h3>
                   <p className="ce-muted">
                     {courseMistakes.length > 0
-                      ? "Retome com calma as questões que você errou antes, confira o comentário e decida quando tirar da lista."
-                      : "Errou em uma prática ou simulado? A questão fica guardada aqui para você tentar de novo no seu ritmo."}
+                      ? "Retome as questões que você errou."
+                      : "Erros de prática e simulados ficam salvos aqui."}
                   </p>
                 </div>
                 <span className="ce-prep-bento-cta">
-                  {courseMistakes.length > 0 ? "Retomar no caderno" : "Conhecer minha revisão"}{" "}
+                  {courseMistakes.length > 0 ? "Revisar" : "Abrir"}{" "}
                   <ArrowRight size={15} />
                 </span>
               </button>
@@ -471,9 +469,8 @@ export const PreparationCoursePage: React.FC = () => {
               <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
                 <Sparkles size={15} style={{ color: "var(--accent-secondary)", flexShrink: 0 }} />
                 <span>
-                  Quer começar rapidamente em <strong>{course.shortTitle}</strong>? Na{" "}
-                  <strong>Biblioteca</strong> você pode criar seus materiais ou importar um pacote{" "}
-                  <code>.ceprep.json</code> quando quiser.
+                  Crie materiais ou importe um pacote <code>.ceprep.json</code> na{" "}
+                  <strong>Biblioteca</strong>.
                 </span>
               </div>
               <button
@@ -481,7 +478,7 @@ export const PreparationCoursePage: React.FC = () => {
                 className="ce-btn ce-btn-secondary"
                 onClick={() => navigate(`/preparacao/${exam.id}/${course.id}/biblioteca?importar=1`)}
               >
-                Importar pacote na Biblioteca <ArrowRight size={14} />
+                Importar pacote <ArrowRight size={14} />
               </button>
             </section>
           )}

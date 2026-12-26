@@ -414,7 +414,7 @@ export const LiaAmbientCameos: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {testPanelOpen && (
+      {import.meta.env.DEV && testPanelOpen && (
         <div className="ce-cameo-test-dock" role="region" aria-label="Testar eventos da Lia">
           <div className="ce-cameo-test-head">
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>

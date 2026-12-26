@@ -98,14 +98,13 @@ export const PrepCoverageOverview: React.FC<PrepCoverageOverviewProps> = ({
       <div className="ce-prep-coverage-head">
         <div>
           <span className="ce-badge">
-            <BarChart3 size={12} /> Cobertura técnica e desempenho
+            <BarChart3 size={12} /> Desempenho
           </span>
           <h2 style={{ margin: "8px 0 4px", fontSize: 20 }}>
-            Leitura real do seu domínio em {course.shortTitle || course.title}
+            Seu domínio em {course.shortTitle || course.title}
           </h2>
           <p className="ce-muted" style={{ fontSize: 13, margin: 0 }}>
-            Acompanhamento separado entre taxa de acerto em questões e avanço nos conteúdos de
-            estudo.
+            Acerto em questões e avanço nos conteúdos.
           </p>
         </div>
 
@@ -319,11 +318,10 @@ export const PrepCoverageOverview: React.FC<PrepCoverageOverviewProps> = ({
             ) : (
               <>
                 <h3 style={{ margin: "0 0 6px", fontSize: 17 }}>
-                  Seu mapa ganha forma com as primeiras respostas
+                  Responda questões para ver seu mapa
                 </h3>
-                <p className="ce-muted" style={{ fontSize: 13, margin: "0 0 14px", lineHeight: 1.55 }}>
-                  Resolva questões ou faça um simulado para enxergar seus pontos fortes e o que
-                  vale reforçar por competência.
+                <p className="ce-muted" style={{ fontSize: 13, margin: "0 0 14px", lineHeight: 1.5 }}>
+                  Mostra pontos fortes e o que reforçar.
                 </p>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                   <button
@@ -399,9 +397,8 @@ export const PrepCoverageOverview: React.FC<PrepCoverageOverviewProps> = ({
 
           {coverage.unclassifiedAnswered > 0 && (
             <p className="ce-muted" style={{ fontSize: 12, margin: "4px 0 0" }}>
-              Nota: {coverage.unclassifiedAnswered} questão(ões) respondida(s) ainda não possuem
-              vínculo temático definido e entram apenas no total geral ({coverage.unclassifiedCorrect}
-              /{coverage.unclassifiedAnswered}).
+              {coverage.unclassifiedAnswered} questão(ões) sem tema entram só no total geral (
+              {coverage.unclassifiedCorrect}/{coverage.unclassifiedAnswered}).
             </p>
           )}
         </div>
@@ -413,12 +410,9 @@ export const PrepCoverageOverview: React.FC<PrepCoverageOverviewProps> = ({
           <div className="ce-prep-import-notice">
             <Info size={15} style={{ color: "var(--accent-secondary)", flexShrink: 0, marginTop: 2 }} />
             <span>
-              <strong>Transparência sobre métricas e competências:</strong> {course.siacDisclaimer} A
-              <strong> taxa de acerto</strong> vem exclusivamente das questões respondidas em
-              práticas/simulados (excluindo questões em branco e separada do caderno de erros),
-              enquanto o <strong>avanço nos conteúdos estudados</strong> reflete os tópicos marcados
-              manualmente ({coverage.matrixStudiedSubtopics} de {coverage.matrixTotalSubtopics}{" "}
-              assuntos, {coverage.matrixStudyPercent}%).
+              <strong>Taxa de acerto:</strong> só questões respondidas (sem em branco).{" "}
+              <strong>Conteúdos:</strong> {coverage.matrixStudiedSubtopics}/
+              {coverage.matrixTotalSubtopics} ({coverage.matrixStudyPercent}%).
             </span>
           </div>
 

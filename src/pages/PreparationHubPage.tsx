@@ -65,14 +65,10 @@ export const PreparationHubPage: React.FC = () => {
             <ShinyText text="Módulo Preparação" />
           </span>
           <h1 className="ce-hero-title" style={{ marginTop: 10 }}>
-            Preparação prática para provas e certificações
+            Preparação para provas
           </h1>
           <p className="ce-hero-sub" style={{ marginBottom: 0 }}>
-            Estude com flashcards, resolva simulados, guarde seus próprios materiais ou importe
-            arquivos de estudo e revise erros no seu tempo.
-            <span style={{ display: "block", marginTop: 6, fontStyle: "italic", opacity: 0.9 }}>
-              Tudo offline neste dispositivo.
-            </span>
+            Flashcards, simulados e revisão de erros. Tudo offline.
           </p>
         </div>
 
@@ -109,8 +105,8 @@ export const PreparationHubPage: React.FC = () => {
             <h2 style={{ margin: 0, fontSize: 20 }}>Suas preparações</h2>
             <p className="ce-muted" style={{ fontSize: 13, margin: "4px 0 0" }}>
               {activeCourses.length > 0
-                ? "Entre no painel da preparação para acessar flashcards, simulados, biblioteca e revisão de erros."
-                : "Importe um pacote de estudo para iniciar sua preparação neste dispositivo."}
+                ? "Escolha uma preparação para estudar."
+                : "Importe um pacote para começar."}
             </p>
           </div>
 
@@ -136,10 +132,9 @@ export const PreparationHubPage: React.FC = () => {
         {activeCourses.length === 0 ? (
           <section className="ce-surface ce-prep-empty-state">
             <Layers size={28} style={{ color: "var(--accent-secondary)" }} />
-            <h3 style={{ margin: "4px 0 0" }}>Nenhuma preparação carregada ainda</h3>
-            <p className="ce-muted" style={{ maxWidth: 480, margin: 0 }}>
-              Como em um baralho portátil, suas preparações aparecem aqui somente quando você
-              importa um arquivo de estudo para este dispositivo.
+            <h3 style={{ margin: "4px 0 0" }}>Nenhuma preparação carregada</h3>
+            <p className="ce-muted" style={{ maxWidth: 420, margin: 0 }}>
+              Importe um arquivo de estudo para aparecer aqui.
             </p>
             {!importOpen && (
               <button

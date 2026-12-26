@@ -410,7 +410,7 @@ export const PrepFlashcardsPanel: React.FC<PrepFlashcardsPanelProps> = ({
                   <p className="ce-prep-flashcard-hint">Dica: {currentCard.hint}</p>
                 )}
                 <span className="ce-prep-flashcard-tap">
-                  Clique no cartão ou use Espaço para virar · Setas para navegar
+                  Clique ou Espaço para virar · Setas para navegar
                 </span>
               </div>
             </div>
@@ -492,7 +492,7 @@ export const PrepFlashcardsPanel: React.FC<PrepFlashcardsPanelProps> = ({
         ) : (
           <div className="ce-prep-session-summary">
             <Sparkles size={32} style={{ color: "var(--accent-primary)" }} />
-            <h4 style={{ margin: 0 }}>Sessão concluída e registrada</h4>
+            <h4 style={{ margin: 0 }}>Sessão concluída</h4>
             <p className="ce-muted" style={{ margin: 0 }}>
               Lembrei: <strong>{rememberedCount}</strong> · Preciso rever:{" "}
               <strong>{reviewCount}</strong>
@@ -549,7 +549,7 @@ export const PrepFlashcardsPanel: React.FC<PrepFlashcardsPanelProps> = ({
               Flashcards do curso ({decks.length})
             </h3>
             <p className="ce-muted" style={{ fontSize: 13, margin: "4px 0 0" }}>
-              Revise conceitos em cartões e acompanhe seu domínio por assunto.
+              Revise cartões por assunto.
             </p>
           </div>
         </div>
@@ -740,9 +740,9 @@ export const PrepFlashcardsPanel: React.FC<PrepFlashcardsPanelProps> = ({
       {filteredDecks.length === 0 ? (
         <section className="ce-surface ce-prep-empty-state">
           <Layers size={28} style={{ color: "var(--accent-primary)" }} />
-          <h4>Nenhum baralho disponível ainda</h4>
-          <p className="ce-muted" style={{ maxWidth: 480 }}>
-            Importe um pacote na Biblioteca para começar a revisar.
+          <h4>Nenhum baralho ainda</h4>
+          <p className="ce-muted" style={{ maxWidth: 420 }}>
+            Importe um pacote na Biblioteca.
           </p>
           {onReturnHome && (
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
